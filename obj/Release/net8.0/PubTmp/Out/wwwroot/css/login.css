@@ -1,0 +1,342 @@
+﻿:root {
+    --cl-green: #399c9e;
+    --cl-green-dark: #284d59;
+    --cl-orange: #f5b546;
+    --cl-blue: #2a7fff;
+    --cl-muted: #6c757d;
+    --cl-light-gray: #c9d3cf;
+    --cl-soft-green: rgba(47, 125, 90, 0.12);
+}
+
+.alert-auto {
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+    .alert-auto.hide {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+body {
+    background: #ffffff;
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    position: relative;
+}
+
+.auth-art {
+    flex: 0 0 50%;
+    position: relative;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    margin-right: -60px;
+}
+
+    .auth-art::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(47, 125, 90, 0.4) 0%, rgba(31, 59, 47, 0.6) 100%);
+        z-index: 1;
+    }
+
+    .auth-art::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: -60px;
+        width: 120px;
+        height: 100%;
+        background: white;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+        z-index: 2;
+    }
+
+/* Wave Design Elements */
+.wave-container {
+    position: absolute;
+    top: 0;
+    right: -60px;
+    width: 120px;
+    height: 100%;
+    z-index: 3;
+    overflow: hidden;
+}
+
+.wave {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: white;
+    clip-path: path('M0,0 L120,0 L120,100 C90,80 60,60 30,40 C15,30 8,20 0,10 Z');
+}
+
+.wave-secondary {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--cl-soft-green), rgba(245, 181, 70, 0.1));
+    clip-path: path('M0,10 L120,0 L120,100 C105,90 90,80 75,70 C60,60 45,50 30,40 C15,30 8,20 0,10 Z');
+    opacity: 0.6;
+}
+
+.brand-note {
+    position: absolute;
+    left: 40px;
+    bottom: 40px;
+    color: #fff;
+    opacity: .95;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 3;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+
+.brand-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.18);
+    background: #ffffff22;
+    backdrop-filter: blur(2px);
+    object-fit: cover;
+}
+
+.brand-note h1 {
+    font-weight: 800;
+    letter-spacing: .3px;
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.brand-note p {
+    margin: 0;
+    opacity: .95;
+    font-size: 0.9rem;
+}
+
+.auth-panel {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 10px; 
+    background: #fff; 
+}
+
+form {
+    width: 100%;
+    max-width: 420px; 
+    margin: 0 auto; 
+}
+
+.panel-card {
+    width: 100%;
+    max-width: 400px;
+    margin: 10px;
+}
+
+.panel-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+
+.panel-subtitle {
+    color: #666;
+    text-align: center;
+    margin-bottom: 2rem;
+    font-size: 1rem;
+}
+
+.muted {
+    color: #6c757d;
+}
+
+.input-group {
+    position: relative;
+    margin-bottom: 1.25rem;
+}
+
+.input-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #999;
+    z-index: 4;
+}
+
+.icon-input {
+    padding-left: 45px;
+    padding-right: 15px;
+    height: 50px;
+}
+
+.form-control {
+    border: 2px solid #e1e5e9;
+    border-radius: 25px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+    .form-control:focus {
+        border-color: var(--cl-green);
+        box-shadow: 0 0 0 3px var(--cl-soft-green);
+        outline: none;
+    }
+
+.btn-login {
+    background: linear-gradient(135deg, var(--cl-green), var(--cl-green-dark));
+    color: #fff;
+    border: none;
+    border-radius: 25px;
+    padding: 12px;
+    font-weight: 600;
+    font-size: 1rem;
+    width: 100%;
+    transition: all 0.3s ease;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 15px rgba(47, 125, 90, 0.2);
+}
+
+    .btn-login:hover {
+        background: linear-gradient(135deg, var(--cl-green-dark), var(--cl-green));
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(47, 125, 90, 0.4);
+        color: #fff;
+    }
+
+.forgot-password {
+    text-align: right;
+    margin-bottom: 1.5rem;
+}
+
+.panel-title {
+    text-align: center;
+    margin-bottom: .5rem;
+}
+
+.forgot-link {
+    color: #666;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+    .forgot-link:hover {
+        color: var(--cl-green);
+        text-decoration: none;
+    }
+
+.signup-section {
+    text-align: center;
+    color: #666;
+    margin-top: 1rem;
+}
+
+.signup-link {
+    color: var(--cl-green);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+    .signup-link:hover {
+        color: var(--cl-green-dark);
+        text-decoration: none;
+    }
+
+.captcha-wrapper {
+    min-height: 90px; /* reserve space to avoid jump */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+#captcha-placeholder, #captcha-container {
+    width: 100%;
+    max-width: 320px; /* match typical recaptcha width */
+}
+
+@media (max-width: 992px) {
+    .auth-wrapper {
+        flex-direction: column;
+    }
+
+    .auth-art {
+        flex: none;
+        width: 100%;
+        height: 180px; /* keep banner height fixed */
+        min-height: unset;
+    }
+
+        .auth-art::after,
+        .wave-container {
+            display: none; /* remove decorative shapes */
+        }
+
+    .brand-note {
+        left: 20px;
+        bottom: 20px;
+        font-size: 0.85rem;
+    }
+
+    .auth-panel {
+        padding: 40px 20px;
+    }
+}
+
+@media (max-width: 576px) {
+    .auth-panel {
+        padding: 20px;
+    }
+
+    .panel-card {
+        max-width: 100%;
+    }
+
+    .panel-title {
+        font-size: 1.75rem;
+    }
+
+    .form-control {
+        font-size: 0.95rem;
+        height: 46px;
+    }
+
+    .btn-login {
+        font-size: 0.95rem;
+        padding: 10px;
+    }
+}
+
+@media (max-width: 400px) {
+    .icon-input {
+        padding-left: 40px; /* keep space for the icon */
+    }
+
+    .input-icon {
+        left: 10px; /* tighter spacing */
+    }
+}

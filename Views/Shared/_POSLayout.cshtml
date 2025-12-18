@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MK.Pharmacy POS</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="~/img/corelink-logo.ico" sizes="32x32">
+</head>
+<body class="pos-body">
+    <div class="pos-container">
+        <!-- Header -->
+        <header class="pos-header">
+            <div class="pos-header-left">
+                <div class="pos-logo">
+                    <a asp-action="Index">
+                        <img src="~/img/corelink-logo.png" alt="MK.Pharmacy" class="pos-logo-img" />
+                    </a>
+                </div>
+                <h1 class="pos-title">Point of Sale</h1>
+            </div>
+            <div class="pos-header-right">
+                <div class="user-info" style="color: #399c9e;">
+                    <i class="fas fa-user user-data"></i>
+                    <span class="user-data">@Context.Session.GetString("UserName")</span>
+                </div>
+                @{
+                    var userRole = Context.Session.GetString("UserRole");
+                }
+                
+                @if (userRole == "Admin" || userRole == "SuperAdmin")
+                {
+                    <button class="header-btn" data-bs-toggle="modal" data-bs-target="#dashboardRedirectModal">
+                        <i class="fas fa-arrow-left"></i> Dashboard
+                    </button>
+                }
+
+                <button class="header-btn" onclick="showTransactionHistory()">
+                    <i class="fas fa-history"></i> History
+                </button>
+
+                <!-- Logout Button (triggers modal) -->
+                <button type="button" class="header-btn" data-bs-toggle="modal" data-bs-target="#logoutModal" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="pos-main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-dark" id="logoutModalLabel">Confirm Logout</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-center">Are you sure you want to log out?</p>
+                    <p class="text-muted text-center small">You will need to log in again to access point of sale.</p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </button>
+                    <form asp-controller="Login" asp-action="Logout" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Redirect Confirmation Modal -->
+    <div class="modal fade" id="dashboardRedirectModal" tabindex="-1" aria-labelledby="dashboardRedirectModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-dark" id="dashboardRedirectModalLabel">Return to Dashboard</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <p>Are you sure you want to return to the Dashboard?</p>
+                    <p class="text-muted small">You will leave the POS interface.</p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-success">
+                        <i class="fas fa-arrow-left me-2"></i> Confirm
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/pos.js?v=2" asp-append-version="true"></script>
+
+    <!-- Optional: Add some custom styles for the modal -->
+    <style>
+        #logoutModal .modal-content {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        #logoutModal .modal-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            border-radius: 10px 10px 0 0;
+        }
+
+        #logoutModal .btn-danger {
+            background-color: #dc3545;
+            border-color: #dc3545;
+            padding: 8px 20px;
+            min-width: 120px;
+        }
+
+            #logoutModal .btn-danger:hover {
+                background-color: #c82333;
+                border-color: #bd2130;
+            }
+
+        #logoutModal .btn-secondary {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            padding: 8px 20px;
+            min-width: 120px;
+        }
+
+            #logoutModal .btn-secondary:hover {
+                background-color: #5a6268;
+                border-color: #545b62;
+            }
+
+        #logoutModal .modal-footer {
+            border-top: none;
+            padding: 1.5rem;
+        }
+
+        .mk-color{
+            color: #2f7d5a;
+        }
+
+    </style>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

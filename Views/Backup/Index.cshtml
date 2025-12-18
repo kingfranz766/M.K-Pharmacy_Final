@@ -1,0 +1,671 @@
+﻿@{
+    ViewData["Title"] = "Pharmacy Data Protection";
+    var backupFiles = Model as List<MK.Pharmacy.Models.BackupInfo>;
+}
+
+<style>
+    /* Custom color variables */
+    :root {
+        --primary-color: #399c9e;
+        --primary-light: #5ab4b6;
+        --primary-dark: #2a7a7c;
+        --primary-soft: #f0f7f7;
+        --neutral-light: #f8f9fa;
+        --neutral-dark: #6c757d;
+        --border-color: #dee2e6;
+    }
+
+    /* Custom button styles */
+    .btn-custom-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+        color: white;
+    }
+
+        .btn-custom-primary:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            color: white;
+        }
+
+    .btn-outline-custom {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+        .btn-outline-custom:hover {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+    /* Card header styles - Neutral */
+    .card-header-neutral {
+        background-color: var(--neutral-light);
+        color: #495057;
+        border-bottom: 2px solid var(--primary-soft);
+        font-weight: 600;
+    }
+
+    /* Badge styles */
+    .badge-sql {
+        background-color: var(--primary-light);
+        color: white;
+        font-weight: 500;
+    }
+
+    .badge-local {
+        background-color: var(--neutral-dark);
+        color: white;
+        font-weight: 500;
+    }
+
+    /* Table styles */
+    .table-custom th {
+        background-color: var(--primary-soft);
+        border-bottom: 2px solid var(--primary-color);
+        color: var(--primary-dark);
+        font-weight: 600;
+    }
+
+    .table-custom tbody tr:hover {
+        background-color: rgba(57, 156, 158, 0.05);
+    }
+
+    /* Alert styles */
+    .alert-custom {
+        border-left: 4px solid var(--primary-color);
+        background-color: white;
+        border-color: var(--border-color);
+    }
+
+    /* Title styling */
+    .page-title {
+        color: var(--primary-dark);
+        font-weight: 600;
+        border-bottom: 2px solid var(--primary-soft);
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+    }
+
+    .page-subtitle {
+        color: var(--neutral-dark);
+        font-size: 1.1rem;
+    }
+
+    /* Card styling */
+    .card {
+        border: 1px solid var(--border-color);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+    /* Icon styling */
+    .icon-primary {
+        color: var(--primary-color);
+    }
+
+    /* Custom border accent */
+    .border-accent {
+        border-top: 3px solid var(--primary-color) !important;
+    }
+
+    /* Subtle highlights */
+    .highlight-primary {
+        color: var(--primary-color);
+        font-weight: 600;
+    }
+
+    /* Custom select styling */
+    .form-select:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.25rem rgba(57, 156, 158, 0.25);
+    }
+
+    /* Main container alignment - Half margin on left/right */
+    .main-container {
+        max-width: 1200px;
+        margin: 0 -10px;
+        padding: 0 15px;
+        width: 100%;
+        max-width: auto;
+    }
+
+    /* For larger screens, center with reduced margins */
+    @@media (min-width: 576px) {
+        .main-container {
+            margin: 0 15px;
+        }
+    }
+
+    @@media (min-width: 768px) {
+        .main-container {
+            margin: 0 30px;
+        }
+    }
+
+    @@media (min-width: 992px) {
+        .main-container {
+            margin: 0 60px;
+        }
+    }
+
+    @@media (min-width: 1200px) {
+        .main-container {
+            margin: 0 -10px;
+            width: 100%;
+            max-width: auto;
+        }
+    }
+
+    /* Loading spinner styles */
+    .btn-loading {
+        position: relative;
+        color: transparent !important;
+    }
+
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: button-loading-spinner 0.8s linear infinite;
+        }
+
+    .btn-outline-custom.btn-loading::after {
+        border: 2px solid rgba(57, 156, 158, 0.3);
+        border-top-color: var(--primary-color);
+    }
+
+    @@keyframes button-loading-spinner {
+        from {
+            transform: rotate(0turn);
+        }
+
+        to {
+            transform: rotate(1turn);
+        }
+    }
+
+    /* Form submission loading overlay */
+    .form-loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(255, 255, 255, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        border-radius: 0.375rem;
+    }
+
+    .form-loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(57, 156, 158, 0.2);
+        border-radius: 50%;
+        border-top-color: var(--primary-color);
+        animation: form-loading-spinner 1s linear infinite;
+    }
+
+    @@keyframes form-loading-spinner {
+        from {
+            transform: rotate(0turn);
+        }
+
+        to {
+            transform: rotate(1turn);
+        }
+    }
+
+    /* Progress bar for upload */
+    .upload-progress {
+        height: 4px;
+        background-color: var(--primary-soft);
+        border-radius: 2px;
+        margin-top: 8px;
+        overflow: hidden;
+    }
+
+    .upload-progress-bar {
+        height: 100%;
+        background-color: var(--primary-color);
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+</style>
+
+<div class="main-container">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="m-0">Backup & Restore</h2>
+    </div>
+
+    <p class="page-subtitle mb-4">Safeguard your pharmacy information by creating backups and restoring when needed</p>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row mb-4">
+        <!-- Save Pharmacy Data -->
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 border-accent">
+                <div class="card-header card-header-neutral">
+                    <h5 class="mb-0"><i class="bi bi-database-down icon-primary me-2"></i> Save Pharmacy Data</h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="card-text">
+                        Create a backup of all pharmacy information including sales, inventory, and finances.
+                    </p>
+                    <div class="mt-auto position-relative">
+                        <form asp-action="CreateBackup" method="post" id="createBackupForm">
+                            <button type="submit" class="btn btn-custom-primary w-100" id="createBackupBtn">
+                                <i class="bi bi-plus-circle me-2"></i> Create Backup Now
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <small class="text-muted"><i class="bi bi-info-circle icon-primary me-1"></i> Recommended: Create backups daily for safety</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Backup File -->
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 border-accent">
+                <div class="card-header card-header-neutral">
+                    <h5 class="mb-0"><i class="bi bi-cloud-upload icon-primary me-2"></i> Add Backup File</h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="card-text">
+                        Upload a previously saved backup file from your computer or external storage.
+                    </p>
+                    <div class="mt-auto position-relative">
+                        <form asp-action="UploadBackup" method="post" enctype="multipart/form-data" id="uploadBackupForm">
+                            <div class="mb-3">
+                                <label for="backupFile" class="form-label">Select backup file:</label>
+                                <input type="file" class="form-control" id="backupFile" name="backupFile" accept=".bak" required>
+                            </div>
+                            <button type="submit" class="btn btn-outline-custom w-100" id="uploadBackupBtn">
+                                <i class="bi bi-upload me-2"></i> Upload Backup File
+                            </button>
+                            <div class="upload-progress" id="uploadProgress" style="display: none;">
+                                <div class="upload-progress-bar" id="uploadProgressBar"></div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <small class="text-muted"><i class="bi bi-info-circle icon-primary me-1"></i> Only .bak files from this system are accepted</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Restore Pharmacy Data -->
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 border-accent">
+                <div class="card-header card-header-neutral">
+                    <h5 class="mb-0"><i class="bi bi-arrow-counterclockwise icon-primary me-2"></i> Restore Pharmacy Data</h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="card-text">
+                        Recover pharmacy information from a previous backup. This will replace current data.
+                    </p>
+                    <div class="mt-auto position-relative">
+                        <form asp-action="RestoreBackup" method="post" id="restoreForm">
+                            <div class="mb-3">
+                                <label for="backupFileSelect" class="form-label">Choose backup to restore:</label>
+                                <select class="form-select" id="backupFileSelect" name="fileName" required>
+                                    <option value="">-- Select a saved backup --</option>
+                                    @if (backupFiles != null && backupFiles.Any())
+                                    {
+                                        foreach (var file in backupFiles)
+                                        {
+                                            var fileDate = file.LastWriteTime.ToString("MMM dd yyyy, hh:mm tt");
+                                            <option value="@file.Name">Backup from @fileDate</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-outline-custom w-100" id="restoreBackupBtn" onclick="confirmRestore()">
+                                <i class="bi bi-arrow-clockwise me-2"></i> Restore Selected Backup
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <small class="text-muted"><i class="bi bi-exclamation-triangle icon-primary me-1"></i> This will replace all current pharmacy data</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Backups -->
+    <div class="card border-accent mb-4">
+        <div class="card-header card-header-neutral">
+            <h5 class="mb-0"><i class="bi bi-archive icon-primary me-2"></i> Available Pharmacy Backups</h5>
+        </div>
+        <div class="card-body">
+            @if (backupFiles != null && backupFiles.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover">
+                        <thead>
+                            <tr>
+                                <th>Backup Date & Time</th>
+                                <th>File Size</th>
+                                <th>File Name</th>
+                                <th>Location</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var file in backupFiles)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@file.LastWriteTime.ToString("MMM dd, yyyy")</strong><br>
+                                        <small class="text-muted">@file.LastWriteTime.ToString("hh:mm tt")</small>
+                                    </td>
+                                    <td>@(file.Length / 1024 / 1024) MB</td>
+                                    <td>
+                                        <code class="small text-dark">@file.Name</code>
+                                    </td>
+                                    <td>
+                                        @if (file.BackupType == "Local Upload")
+                                        {
+                                            <span class="badge badge-local">Local Upload</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-sql">SQL Server</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (file.BackupType == "Local Upload")
+                                        {
+                                            <div class="btn-group btn-group-sm" role="group">
+                                                <form asp-action="DownloadBackup" method="post" class="download-form" style="display: inline;">
+                                                    <input type="hidden" name="fileName" value="@file.Name" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-custom download-btn" title="Download to computer">
+                                                        <i class="bi bi-download"></i> Download
+                                                    </button>
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-danger ms-1"
+                                                        onclick="confirmDelete('@file.Name', '@file.LastWriteTime.ToString("MMM dd, yyyy hh:mm tt")')"
+                                                        title="Remove backup file">
+                                                    <i class="bi bi-trash"></i> Remove
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">SQL Server backups can only be restored</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-muted small mt-3 p-3" style="background-color: var(--primary-soft); border-radius: 4px;">
+                    <i class="bi bi-info-circle icon-primary me-2"></i>
+                    <span class="badge badge-sql me-1">SQL Server</span> backups are created automatically and stored in SQL Server's default backup location.
+                    <span class="badge badge-local ms-2 me-1">Local Upload</span> backups are files you've uploaded and can be downloaded or deleted.
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-custom text-center py-4">
+                    <i class="bi bi-archive icon-primary display-6 mb-3"></i>
+                    <h5 class="highlight-primary">No backup files found</h5>
+                    <p class="mb-0">Create your first backup using the "Create Backup Now" button above.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Important Notes -->
+    <div class="alert alert-custom persistent-alert">
+        <h6><i class="bi bi-shield-check icon-primary me-2"></i> Important Information:</h6>
+        <ul class="mb-0" style="padding-left: 1.2rem;">
+            <li>Backups contain all pharmacy information: <span class="highlight-primary">sales, inventory, finances, logs, personnel information</span></li>
+            <li>When creating backups, SQL Server stores them in its default backup location</li>
+            <li>You can upload .bak files for restoration using the "Add Backup File" option</li>
+            <li>Uploaded files are stored in the application's <strong class="highlight-primary">App_Data/Backups</strong> folder</li>
+            <li>Always create a backup before making major changes to the system</li>
+            <li>Restoring data will replace all current information with the selected backup</li>
+            <li>For technical support, contact your system administrator</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Delete Confirmation Form -->
+<form asp-action="DeleteBackup" method="post" id="deleteForm" style="display: none;">
+    <input type="hidden" name="fileName" id="deleteFileName" />
+</form>
+
+@section Scripts {
+    <script>
+        // Show loading state for Create Backup button
+        document.getElementById('createBackupForm')?.addEventListener('submit', function(e) {
+            const btn = document.getElementById('createBackupBtn');
+            btn.disabled = true;
+            btn.classList.add('btn-loading');
+            btn.innerHTML = ''; // Clear text
+        });
+
+        // Show loading state for Upload Backup button with progress simulation
+        document.getElementById('uploadBackupForm')?.addEventListener('submit', function(e) {
+            const btn = document.getElementById('uploadBackupBtn');
+            const progressBar = document.getElementById('uploadProgressBar');
+            const progressContainer = document.getElementById('uploadProgress');
+
+            btn.disabled = true;
+            btn.classList.add('btn-loading');
+            btn.innerHTML = ''; // Clear text
+
+            // Show progress bar
+            progressContainer.style.display = 'block';
+
+            // Simulate progress for larger files
+            const fileInput = document.getElementById('backupFile');
+            if (fileInput.files.length > 0) {
+                const fileSize = fileInput.files[0].size;
+                const isLargeFile = fileSize > 10 * 1024 * 1024; // 10MB
+
+                if (isLargeFile) {
+                    let progress = 0;
+                    const progressInterval = setInterval(() => {
+                        progress += 5;
+                        progressBar.style.width = progress + '%';
+
+                        if (progress >= 90) {
+                            clearInterval(progressInterval);
+                        }
+                    }, 100);
+                } else {
+                    progressBar.style.width = '100%';
+                }
+            }
+        });
+
+        // Show loading state for Restore Backup button
+        function confirmRestore() {
+            const selectedFile = document.getElementById('backupFileSelect').value;
+            if (!selectedFile) {
+                alert('Please select a backup file to restore from.');
+                return;
+            }
+
+            const backupName = document.getElementById('backupFileSelect').selectedOptions[0].text;
+
+            if (confirm('IMPORTANT: This will replace ALL current pharmacy data with the selected backup.\n\n' +
+                       'Backup to restore: ' + backupName + '\n\n' +
+                       'Current data will be lost. This action cannot be undone.\n\n' +
+                       'Are you sure you want to continue?')) {
+                const btn = document.getElementById('restoreBackupBtn');
+                const form = document.getElementById('restoreForm');
+
+                // Create loading overlay for restore (takes longer)
+                const overlay = document.createElement('div');
+                overlay.className = 'form-loading-overlay';
+                overlay.innerHTML = '<div class="form-loading-spinner"></div>';
+                form.appendChild(overlay);
+
+                // Disable button
+                btn.disabled = true;
+                btn.classList.add('btn-loading');
+                btn.innerHTML = ''; // Clear text
+
+                // Submit form
+                setTimeout(() => {
+                    form.submit();
+                }, 100);
+            }
+        }
+
+        // Show loading state for Download buttons
+        document.querySelectorAll('.download-form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                const btn = this.querySelector('.download-btn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.classList.add('btn-loading');
+                    btn.innerHTML = ''; // Clear text
+
+                    // Create a temporary loading text
+                    const originalText = btn.title;
+                    btn.title = 'Downloading...';
+
+                    // Restore button state after 5 seconds if still on page
+                    setTimeout(() => {
+                        if (btn.disabled) {
+                            btn.disabled = false;
+                            btn.classList.remove('btn-loading');
+                            btn.innerHTML = '<i class="bi bi-download"></i> Download';
+                            btn.title = originalText;
+                        }
+                    }, 5000);
+                }
+            });
+        });
+
+        // Show loading state for Delete action
+        document.getElementById('deleteForm')?.addEventListener('submit', function(e) {
+            // This form is submitted via JavaScript, so we handle it in confirmDelete
+        });
+
+        function confirmDelete(fileName, backupDate) {
+            if (confirm('Remove backup file?\n\n' +
+                       'Date: ' + backupDate + '\n' +
+                       'File: ' + fileName + '\n\n' +
+                       'This backup file will be permanently deleted.')) {
+                const deleteForm = document.getElementById('deleteForm');
+                const deleteFileName = document.getElementById('deleteFileName');
+
+                if (deleteForm && deleteFileName) {
+                    deleteFileName.value = fileName;
+
+                    // Show loading state on the delete button in the table
+                    const deleteBtn = document.querySelector(`button[onclick="confirmDelete('${fileName}', '${backupDate}')"]`);
+                    if (deleteBtn) {
+                        const originalHTML = deleteBtn.innerHTML;
+                        const originalClass = deleteBtn.className;
+
+                        deleteBtn.disabled = true;
+                        deleteBtn.className = 'btn btn-sm btn-outline-danger ms-1 btn-loading';
+                        deleteBtn.innerHTML = '';
+
+                        // Restore button after 3 seconds if still visible
+                        setTimeout(() => {
+                            if (deleteBtn.disabled) {
+                                deleteBtn.disabled = false;
+                                deleteBtn.className = originalClass;
+                                deleteBtn.innerHTML = originalHTML;
+                            }
+                        }, 3000);
+                    }
+
+                    deleteForm.submit();
+                }
+            }
+        }
+
+        // Re-enable buttons if user navigates away and comes back (page refresh simulation)
+        window.addEventListener('pageshow', function(event) {
+            // If page is loaded from cache, re-enable buttons
+            if (event.persisted) {
+                document.querySelectorAll('button[disabled].btn-loading').forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('btn-loading');
+                    // Restore original text based on button type
+                    if (btn.id === 'createBackupBtn') {
+                        btn.innerHTML = '<i class="bi bi-plus-circle me-2"></i> Create Backup Now';
+                    } else if (btn.id === 'uploadBackupBtn') {
+                        btn.innerHTML = '<i class="bi bi-upload me-2"></i> Upload Backup File';
+                        // Hide progress bar
+                        const progressContainer = document.getElementById('uploadProgress');
+                        if (progressContainer) {
+                            progressContainer.style.display = 'none';
+                            document.getElementById('uploadProgressBar').style.width = '0%';
+                        }
+                    } else if (btn.id === 'restoreBackupBtn') {
+                        btn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i> Restore Selected Backup';
+                        // Remove overlay if exists
+                        const overlay = document.querySelector('.form-loading-overlay');
+                        if (overlay) {
+                            overlay.remove();
+                        }
+                    } else if (btn.classList.contains('download-btn')) {
+                        btn.innerHTML = '<i class="bi bi-download"></i> Download';
+                    }
+                });
+            }
+        });
+
+        // Auto-dismiss alerts after 3 seconds (excluding persistent alerts)
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert:not(.persistent-alert)');
+            alerts.forEach(function(alert) {
+                // Double-check: also skip if it contains "Important Information"
+                if (!alert.innerHTML.includes('Important Information:')) {
+                    var bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }
+            });
+        }, 3000);
+    </script>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+}

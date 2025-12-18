@@ -1,0 +1,158 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<aside id="sidebar" class="sidebar d-flex flex-column border-end">
+	<div class="p-3 d-flex align-items-center justify-content-between">
+		<a class="brand d-flex align-items-center text-decoration-none" asp-controller="Home" asp-action="Index">
+			<img src="~/img/corelink-logo.png" alt="MK.Pharmacy" class="brand-logo me-2" />
+			<span class="brand-name">MK.Pharmacy</span>
+		</a>
+	</div>
+	<ul class="nav nav-pills flex-column mb-auto">
+		@{
+			var userRole = Context.Session.GetString("UserRole");
+		}
+
+		@if (userRole == "Admin")
+		{
+			<li class="nav-item">
+				<a class="nav-link @(currentController == "Home" ? "active": "")" asp-controller="Home" asp-action="Index">
+					<i class="nav-icon"><img src="~/img/dashboard.png" alt="Dashboard" /></i>
+					<span>Dashboard</span>
+				</a>
+			</li>
+			<li class="nav-item">
+				@{
+					var isInventoryActive = currentController == "Inventory" || currentController == "PurchaseOrder";
+				}
+				<a class="nav-link @(isInventoryActive ? "" : "collapsed") d-flex align-items-center justify-content-between" 
+				   href="#inventoryCollapse" data-bs-toggle="collapse" aria-expanded="@(isInventoryActive ? "true" : "false")">
+					<span class="d-flex align-items-center" style="gap: 12px;">
+						<i class="nav-icon"><img src="~/img/inventory.png" alt="Inventory" /></i>
+						<span>Inventory</span>
+					</span>
+					<i class="fas fa-chevron-down small"></i>
+				</a>
+				<div class="collapse @(isInventoryActive ? "show" : "")" id="inventoryCollapse">
+					<ul class="nav flex-column ms-3 mt-1">
+						<li class="nav-item">
+							<a class="nav-link @(currentController == "Inventory" ? "active" : "")" asp-controller="Inventory" asp-action="Index">
+								<span>Stock List</span>
+							</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link @(currentController == "PurchaseOrder" ? "active" : "")" asp-controller="PurchaseOrder" asp-action="Index">
+								<span>Purchase Orders</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+
+			<li class="nav-item">
+				@{
+					var isReportsActive = currentController == "Sales" || currentController == "Reports" || currentController == "Finance";
+				}
+				<a class="nav-link @(isReportsActive ? "" : "collapsed") d-flex align-items-center justify-content-between" 
+				   href="#reportsCollapse" data-bs-toggle="collapse" aria-expanded="@(isReportsActive ? "true" : "false")">
+					<span class="d-flex align-items-center" style="gap: 12px;">
+						<i class="nav-icon"><img src="~/img/reports.png" alt="Reports" /></i>
+						<span>Reports</span>
+					</span>
+					<i class="fas fa-chevron-down small"></i>
+				</a>
+				<div class="collapse @(isReportsActive ? "show" : "")" id="reportsCollapse">
+					<ul class="nav flex-column ms-3 mt-1">
+						<li class="nav-item">
+							<a class="nav-link @(currentController == "Reports" ? "active" : "")" asp-controller="Reports" asp-action="Index">
+								<span>General</span>
+							</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link @(currentController == "Sales" ? "active" : "")" asp-controller="Sales" asp-action="Index">
+								<span>Sales</span>
+							</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link @(currentController == "Finance" ? "active" : "")" asp-controller="Finance" asp-action="Index">
+								<span>Finance & Accounting</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @(currentController == "Cashier" ? "active" : "")" asp-controller="Cashier" asp-action="Index">
+					<i class="nav-icon"><img src="~/img/cashiers.png" alt="Cashiers" /></i>
+					<span>Cashiers</span>
+				</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @(currentController == "Audit" ? "active" : "")" asp-controller="Audit" asp-action="Index">
+					<i class="nav-icon"><img src="~/img/audit.png" alt="Audit Logs" /></i>
+					<span>Logs</span>
+				</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#posRedirectModal">
+					<i class="nav-icon"><img src="~/img/pos.png" alt="POS" /></i>
+					<span>Go to POS</span>
+				</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @(currentController == "Backup" ? "active" : "")" asp-controller="Backup" asp-action="Index">
+					<i class="nav-icon"><img src="~/img/backup.png" alt="Backup & Restore" /></i>
+					<span>Backup & Restore</span>
+				</a>
+			</li>
+		}
+	</ul>
+
+	<!-- User Profile Section -->
+	<div class="mt-auto p-3 border-top">
+		<div class="d-flex align-items-center justify-content-between">
+			<div class="d-flex align-items-center">
+				<div>
+					<div class="fw-semibold text-dark">@Context.Session.GetString("UserName")</div>
+					<div class="small text-muted">@Context.Session.GetString("UserEmail")</div>
+					<div class="small">
+						@{
+							var role = Context.Session.GetString("UserRole");
+							var roleColor = role switch
+							{
+								"Admin" => "text-warning",
+								"User" => "text-info",
+								_ => "text-muted"
+							};
+						}
+						<span class="@roleColor fw-bold">@role</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</aside>
+
+<!-- POS Redirect Confirmation Modal -->
+<div class="modal fade" id="posRedirectModal" tabindex="-1" aria-labelledby="posRedirectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-dark" id="posRedirectModalLabel">Go to POS</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <p>Are you sure you want to go to the Point of Sale?</p>
+                <p class="text-muted small">You will be redirected to the POS interface.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <a asp-controller="POS" asp-action="Index" class="btn btn-success">
+                    <i class="fas fa-cash-register me-2"></i> Confirm
+                </a>
+            </div>
+        </div>
+    </div>
+</div> 

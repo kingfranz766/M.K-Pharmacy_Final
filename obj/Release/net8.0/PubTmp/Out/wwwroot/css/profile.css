@@ -1,0 +1,14 @@
+﻿.alert-auto {
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+    .alert-auto.hide {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+@media (max-width: 768px) {
+    div.card.shadow-sm{
+        margin-top: 40px;
+    }
+}

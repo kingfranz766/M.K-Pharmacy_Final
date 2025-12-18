@@ -1,0 +1,217 @@
+@model MK.Pharmacy.Models.PurchaseOrderViewModel
+
+@{
+    ViewData["Title"] = "Purchase Orders";
+}
+
+<style>
+.primary-btn {
+    background-color: #399c9e; /* Teal color */
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+    .primary-btn:hover {
+       color: black;
+    }
+</style>
+
+<div class="d-flex align-items-center justify-content-between mb-3 col-lg-12 col-12">
+    <h2 class="m-0">Purchase Orders</h2>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show alert-auto" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show alert-auto" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="mb-3 d-flex gap-2 col-lg-12 col-12">
+    <button class="btn primary-btn text-white" data-bs-toggle="modal" data-bs-target="#createPOModal"><i class="fas fa-plus"></i> Create PO</button>
+</div>
+
+<div class="card shadow-sm col-lg-12 col-12">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">History</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>PO Number</th>
+                    <th>Supplier</th>
+                    <th>Status</th>
+                    <th>Items</th>
+                    <th class="text-end">Progress</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.PurchaseOrders.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No Purchase Orders found.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var po in Model.PurchaseOrders)
+                    {
+                        var totalOrdered = po.Items.Sum(i => i.QuantityOrdered);
+                        var totalReceived = po.Items.Sum(i => i.QuantityReceived);
+                        var progress = totalOrdered > 0 ? (double)totalReceived / totalOrdered * 100 : 0;
+                        
+                        <tr>
+                            <td>@po.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <td class="fw-bold">@po.PONumber</td>
+                            <td>@po.Supplier</td>
+                            <td>
+                                @if(po.Status == "Completed")
+                                {
+                                    <span class="badge bg-success">Completed</span>
+                                }
+                                else if(po.Status == "PartiallyReceived")
+                                {
+                                    <span class="badge bg-warning text-dark">Partial</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Pending</span>
+                                }
+                            </td>
+                            <td>
+                                <small>
+                                    @foreach(var item in po.Items)
+                                    {
+                                        <div>@item.Product?.Name: @item.QuantityReceived / @item.QuantityOrdered</div>
+                                    }
+                                </small>
+                            </td>
+                            <td class="text-end" style="min-width: 150px;">
+                                <div class="progress" style="height: 10px;">
+                                  <div class="progress-bar bg-success" role="progressbar" style="width: @progress%" aria-valuenow="@progress" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <small class="text-muted">@totalReceived / @totalOrdered</small>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create Create PO Modal -->
+<div class="modal fade" id="createPOModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <form class="modal-content" asp-action="Create" asp-controller="PurchaseOrder" method="post">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h5 class="modal-title">Create Purchase Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label">PO Number <span class="text-danger">*</span></label>
+                        <input name="poNumber" class="form-control" placeholder="PO-XXXX" required />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Supplier</label>
+                        <input name="supplier" class="form-control" placeholder="Supplier Name" />
+                    </div>
+
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                             <h6>Order Items</h6>
+                             <div class="d-flex gap-2">
+                                <input type="text" id="poSearchInput" class="form-control form-control-sm" placeholder="Search product..." style="width: 200px;">
+                                <div class="form-check form-switch pt-1">
+                                    <input class="form-check-input" type="checkbox" id="poLowStockFilter">
+                                    <label class="form-check-label small" for="poLowStockFilter">Low Stock Only</label>
+                                </div>
+                             </div>
+                        </div>
+                        <div style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-sm table-hover header-fixed">
+                                <thead class="table-light sticky-top" style="z-index: 1;">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th style="width: 150px;">Order Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="createPOTableBody">
+                                    @foreach (var product in Model.Products)
+                                    {
+                                        <tr data-name="@product.Name.ToLower()" data-low-stock="@(product.QuantityOnHand <= 10 ? "true" : "false")">
+                                            <td>
+                                                @product.Name
+                                                @if(product.QuantityOnHand <= 10)
+                                                {
+                                                    <span class="badge bg-danger">Low Stock: @product.QuantityOnHand</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <input type="number" name="items[@product.Id]" class="form-control form-control-sm" placeholder="0" min="0" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create PO</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/alert.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('poSearchInput');
+            const lowStockFilter = document.getElementById('poLowStockFilter');
+            const tableBody = document.getElementById('createPOTableBody');
+            
+            if(searchInput && lowStockFilter && tableBody) {
+                const rows = Array.from(tableBody.querySelectorAll('tr'));
+                
+                function filterRows() {
+                    const searchTerm = searchInput.value.toLowerCase();
+                    const showLowStockOnly = lowStockFilter.checked;
+                    
+                    rows.forEach(row => {
+                        const name = row.getAttribute('data-name');
+                        const isLowStock = row.getAttribute('data-low-stock') === 'true';
+                        
+                        const matchesSearch = name.includes(searchTerm);
+                        const matchesFilter = !showLowStockOnly || isLowStock;
+                        
+                        if(matchesSearch && matchesFilter) {
+                            row.style.display = '';
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    });
+                }
+                
+                searchInput.addEventListener('input', filterRows);
+                lowStockFilter.addEventListener('change', filterRows);
+            }
+        });
+    </script>
+}

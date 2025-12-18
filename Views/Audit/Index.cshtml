@@ -1,0 +1,198 @@
+﻿@model MK.Pharmacy.Models.AuditViewModel
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<link rel="stylesheet" href="~/css/audit.css" asp-append-version="true" />
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="m-0">User Activity Logs</h2>
+</div>
+
+<div class="card shadow-sm mb-3 pill-card">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-4">
+                <label class="form-label text-muted">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input id="auditSearch" class="form-control border-start-0" placeholder="User or Action" />
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label text-muted mb-0">Action</label>
+                <select id="auditAction" class="form-select">
+                    <option value="">All</option>
+                    <option>Create</option>
+                    <option>Update</option>
+                    <option>Delete</option>
+                    <option>Login</option>
+                    <option>Logout</option>
+                </select>
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label text-muted mb-0">Section</label>
+                <select id="auditDomain" class="form-select">
+                    <option value="">All</option>
+                    <option>Authentication</option>
+                    <option>Finance</option>
+                    <option>Inventory</option>
+                    <option>POS</option>
+                    <option>Cashier</option>
+                    <option>Export</option>
+                </select>
+            </div>
+
+            <div class="col-sm-2 text-end">
+                <button id="auditReset" class="btn btn-outline-secondary me-2"><i class="fas fa-broom"></i> Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover m-0 table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>User Role</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Record ID</th>
+                    <th>Section</th>
+                    <th>Details</th>
+                    <th>Date & Time</th>
+                </tr>
+            </thead>
+            <tbody id="auditBody">
+                @foreach (var log in Model.AuditLogs)
+                {
+                    <tr>
+                        <td>@log.UserRole</td>
+                        <td>@(log.UserName ?? "N/A")</td>
+                        <td>@log.Action</td>
+                        <td>@(log.RecordId?.ToString() ?? "-")</td>
+                        <td>@log.Domain</td>
+                        <td>@(string.IsNullOrWhiteSpace(log.Details) ? "-" : log.Details)</td>
+                        <td>
+                            @{
+                                var phTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time");
+                                var phTime = TimeZoneInfo.ConvertTimeFromUtc(log.Timestamp, phTimeZone);
+                            }
+                            @phTime.ToString("MM-dd-yyyy hh:mm tt")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="text-muted small" id="auditCount">
+            Showing @Model.AuditLogs.Count() of @Model.AuditLogs.Count()
+        </div>
+        <nav aria-label="Audit pagination">
+            <ul class="pagination pagination-sm m-0"></ul>
+        </nav>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script>
+                $(document).ready(function() {
+            const rows = $('#auditBody tr');
+            const rowsPerPage = 10;
+            let currentPage = 1;
+
+            function renderTable() {
+                const query = $('#auditSearch').val().toLowerCase();
+                const actionFilter = $('#auditAction').val();
+                const domainFilter = $('#auditDomain').val();
+
+                const filtered = rows.filter(function() {
+                    const text = $(this).text().toLowerCase();
+                    const action = $(this).find('td:nth-child(3)').text().trim(); // Action is column 3 (0-based index would be 2)
+                    const domain = $(this).find('td:nth-child(5)').text().trim(); // Section/Domain is column 5 (0-based index would be 4)
+
+                    return text.includes(query) &&
+                        (actionFilter === "" || action === actionFilter) &&
+                        (domainFilter === "" || domain === domainFilter);
+                });
+
+                rows.hide();
+
+                const totalPages = Math.ceil(filtered.length / rowsPerPage);
+                const start = (currentPage - 1) * rowsPerPage;
+                const end = start + rowsPerPage;
+                filtered.slice(start, end).show();
+
+                $('#auditCount').text(`Showing ${Math.min(end, filtered.length)} of ${filtered.length}`);
+
+                const $pagination = $('.pagination');
+                $pagination.empty();
+
+                const createPageItem = (text, page, disabled = false, active = false) => {
+                    const li = $('<li>').addClass('page-item').toggleClass('disabled', disabled).toggleClass('active', active);
+                    const a = $('<a>').addClass('page-link').attr('href', '#').text(text).click(function(e) {
+                        e.preventDefault();
+                        if (!disabled && page !== currentPage) {
+                            currentPage = page;
+                            renderTable();
+                        }
+                    });
+                    li.append(a);
+                    return li;
+                };
+
+                // Add "Prev"
+                $pagination.append(createPageItem('Prev', currentPage - 1, currentPage === 1));
+
+                // Show limited page numbers
+                const maxVisible = 5;
+                let startPage = Math.max(1, currentPage - 2);
+                let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+                // Adjust if near the end
+                if (endPage - startPage < maxVisible - 1) {
+                    startPage = Math.max(1, endPage - maxVisible + 1);
+                }
+
+                if (startPage > 1) {
+                    $pagination.append(createPageItem('1', 1));
+                    if (startPage > 2) $pagination.append($('<li class="page-item disabled"><a class="page-link">...</a></li>'));
+                }
+
+                for (let i = startPage; i <= endPage; i++) {
+                    $pagination.append(createPageItem(i, i, false, currentPage === i));
+                }
+
+                if (endPage < totalPages) {
+                    if (endPage < totalPages - 1) $pagination.append($('<li class="page-item disabled"><a class="page-link">...</a></li>'));
+                    $pagination.append(createPageItem(totalPages, totalPages));
+                }
+
+                // Add "Next"
+                $pagination.append(createPageItem('Next', currentPage + 1, currentPage === totalPages || totalPages === 0));
+            }
+
+            $('#auditSearch, #auditAction, #auditDomain').on('input change', function() {
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#auditReset').click(function() {
+                $('#auditSearch').val('');
+                $('#auditAction').val('');
+                $('#auditDomain').val('');
+                currentPage = 1;
+                renderTable();
+            });
+
+            renderTable();
+        });
+    </script>
+}

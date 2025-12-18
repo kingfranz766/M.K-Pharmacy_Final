@@ -1,0 +1,475 @@
+@model FinanceViewModel
+@{
+    ViewData["Title"] = "Finance & Accounting";
+}
+
+<link rel="stylesheet" href="~/css/finance.css" asp-append-version="true" />
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show alert-auto" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show alert-auto" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="mb-3">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+        <!-- Header -->
+        <div>
+            <h2 class="m-0 mb-1">Finance & Accounting</h2>
+            <p class="text-muted mb-2"><i class="fas fa-filter"></i> @ViewBag.DateRangeDisplay</p>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn primary-btn" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+                <i class="fas fa-circle-plus"></i>
+                Add Expense
+            </button>
+            <button class="btn btn-outline-secondary" id="exportPdf">
+                <i class="fas fa-file-pdf"></i>
+                Export to PDF
+            </button>
+    
+           <div class="input-group" style="width: auto;">
+                <span class="input-group-text bg-white border">
+                    <i class="fas fa-filter me-1 text-secondary"></i>
+                </span>
+                <select id="timeFilter" class="form-select border ps-3 pe-5" style="width:auto; min-width: 140px;">
+                    <option value="today" selected="@(ViewBag.SelectedRange == "today")">Today</option>
+                    <option value="week" selected="@(ViewBag.SelectedRange == "week")">This Week</option>
+                    <option value="last-week" selected="@(ViewBag.SelectedRange == "last-week")">Last Week</option>
+                    <option value="month" selected="@(ViewBag.SelectedRange == "month")">This Month</option>
+                    <option value="last-month" selected="@(ViewBag.SelectedRange == "last-month")">Last Month</option>
+                    <option value="quarter" selected="@(ViewBag.SelectedRange == "quarter")">This Quarter</option>
+                    <option value="year" selected="@(ViewBag.SelectedRange == "year")">This Year</option>
+                    <option value="all" selected="@(ViewBag.SelectedRange == "all")">All Time</option>
+                    <option value="custom" selected="@(ViewBag.SelectedRange == "custom")">Custom Range</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Date Range Filter -->
+<div id="customDateFilter" class="card mb-3" style="display: none;">
+    <div class="card-body">
+        <form id="dateFilterForm" method="get" asp-action="Index" asp-controller="Finance">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="startDate" class="form-label">Start Date</label>
+                    <input type="date" class="form-control" id="startDate" name="startDate" value="@ViewBag.CustomStartDate" required>
+                </div>
+                <div class="col-md-4">
+                    <label for="endDate" class="form-label">End Date</label>
+                    <input type="date" class="form-control" id="endDate" name="endDate" value="@ViewBag.CustomEndDate" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="hidden" name="range" value="custom">
+                    <button type="submit" class="btn btn-primary me-2">Apply Filter</button>
+                    <button type="button" class="btn btn-outline-secondary" id="clearFilter"><i class="fas fa-broom"></i> Clear</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-3">
+        <div class="card pill-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-badge">₱</span>
+                <div class="flex-grow-1">
+                    <div class="kpi-label">Total Sales</div>
+                    <div class="kpi-value text-end text-success">₱ @Model.TotalSales.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-3">
+        <div class="card pill-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-badge">–</span>
+                <div class="flex-grow-1">
+                    <div class="kpi-label">Total Expenses</div>
+                    <div class="kpi-value text-end text-danger">₱ @Model.TotalExpenses.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-3">
+        <div class="card pill-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-badge">≡</span>
+                <div class="flex-grow-1">
+                    <div class="kpi-label">Net Profit</div>
+                    <div class="text-end kpi-value @(Model.NetProfit >= 0 ? "text-success" : "text-danger")">
+                        ₱ @Model.NetProfit.ToString("N2")
+                    </div>
+                    <div class="small text-muted text-end">
+                        Margin @((Model.NetMargin * 100).ToString("N2"))%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-3">
+        <div class="card pill-card h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="icon-badge">T</span>
+                <div class="flex-grow-1">
+                    <div class="kpi-label">Tax Due (This Month)</div>
+                    <div class="kpi-value text-danger text-end"><strong>₱ @Model.CurrentMonthTax.ToString("N2")</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">
+                Revenue vs. Expenses
+                <small class="text-muted ms-2">(@ViewBag.DateRangeDisplay)</small>
+            </div>
+            <div class="card-body" style="height:300px">
+                <canvas id="revenueExpenseChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                Expense Breakdown
+                <small class="text-muted ms-2">(@ViewBag.DateRangeDisplay)</small>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center" style="height:350px;">
+                @if (Model.ExpenseBreakdown.Any())
+                {
+                    <div id="expenseDonutContainer" style="position: relative; width: 250px; height: 250px;">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                    <ul class="chart-legend mt-3 mb-0">
+                        @foreach (var e in Model.ExpenseBreakdown)
+                        {
+                            <li>
+                                <span class="legend-swatch" style="background: var(--cl-blue)"></span>
+                                @e.Category (@e.Percentage.ToString("N1")%)
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="text-center text-muted">
+                        <strong>No data available</strong>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tables Row -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                Recent Expenses
+                <small class="text-muted ms-2">(@ViewBag.DateRangeDisplay)</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table m-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-end">Amount</th>
+                            <th>Date</th>
+                            <th>Ref. No.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentExpenses.Any())
+                        {
+                            @foreach (var exp in Model.RecentExpenses)
+                            {
+                                <tr>
+                                    <td>@exp.Category</td>
+                                    <td class="text-end">₱ @exp.Amount.ToString("N2")</td>
+                                    <td>@exp.Date.ToString("MMM dd, yyyy")</td>
+                                    <td>@exp.RefNo</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">No expenses found for this period</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <span>Tax Summary</span>
+            </div>
+            <div class="card-body">
+                <!-- Tax Section -->
+                <div id="taxSection">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Current Tax</span>
+                        <strong class="fs-5">₱ @Model.CurrentMonthTax.ToString("N2")</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-2">Tax History</h6>
+                        <div class="d-flex gap-2 mb-2">
+                            <button class="btn btn-sm btn-outline-secondary active" id="monthlyTax">Monthly</button>
+                            <button class="btn btn-sm btn-outline-secondary" id="yearlyTax">Yearly</button>
+                        </div>
+                        <div id="monthlyTaxHistory">
+                            @if (Model.MonthlyTaxHistory.Any())
+                            {
+                                @foreach (var tax in Model.MonthlyTaxHistory)
+                                {
+                                    <div class="d-flex justify-content-between py-1 border-bottom">
+                                        <span class="small">@tax.Label</span>
+                                        <strong class="small">₱ @tax.Amount.ToString("N2")</strong>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-2">No tax history available</div>
+                            }
+                        </div>
+                        <div id="yearlyTaxHistory" style="display:none;">
+                            @if (Model.YearlyTaxHistory.Any())
+                            {
+                                @foreach (var tax in Model.YearlyTaxHistory)
+                                {
+                                    <div class="d-flex justify-content-between py-1 border-bottom">
+                                        <span class="small">@tax.Label</span>
+                                        <strong class="small">₱ @tax.Amount.ToString("N2")</strong>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-2">No yearly tax history available</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form asp-action="AddExpense" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="range" value="@ViewBag.SelectedRange" />
+                @if (!string.IsNullOrEmpty(ViewBag.CustomStartDate))
+                {
+                    <input type="hidden" name="startDate" value="@ViewBag.CustomStartDate" />
+                }
+                @if (!string.IsNullOrEmpty(ViewBag.CustomEndDate))
+                {
+                    <input type="hidden" name="endDate" value="@ViewBag.CustomEndDate" />
+                }
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Expense</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <!-- Category -->
+                        <div class="col-sm-6">
+                            <label class="form-label">Category <span class="text-danger">*</span></label>
+                            <select asp-for="NewExpense.Category" class="form-select" required>
+                                <option value="">Select Category</option>
+                                <option value="Rent">Rent</option>
+                                <option value="Utilities">Utilities</option>
+                                <option value="Supplies">Supplies</option>
+                                <option value="Salaries">Salaries</option>
+                                <option value="Miscellaneous">Miscellaneous</option>
+                            </select>
+                        </div>
+
+                        <!-- Amount -->
+                        <div class="col-sm-6">
+                            <label class="form-label">Amount <span class="text-danger">*</span></label>
+                            <input asp-for="NewExpense.Amount" type="number" step="0.01" class="form-control" required />
+                        </div>
+
+                        <!-- Date -->
+                        <div class="col-sm-6">
+                            <label class="form-label">Date <span class="text-danger">*</span></label>
+                            <input asp-for="NewExpense.Date" type="date" class="form-control"
+                                   value="@(Model.NewExpense?.Date.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))" required />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        var revenueExpenseData = @Html.Raw(Json.Serialize(Model.RevenueExpenseTrend.Select(r => new {
+            Period = r.Period,  
+            Revenue = r.Revenue,
+            Expenses = r.Expenses
+        })));
+
+        var expenseBreakdownData = @Html.Raw(Json.Serialize(Model.ExpenseBreakdown.Select(e => new {
+            Category = e.Category,
+            Amount = e.Amount,
+            Percentage = e.Percentage
+        })));
+
+        var selectedRange = '@ViewBag.SelectedRange';
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const timeFilter = document.getElementById('timeFilter');
+            const customDateFilter = document.getElementById('customDateFilter');
+            const clearFilterBtn = document.getElementById('clearFilter');
+            const startDateInput = document.getElementById('startDate');
+            const endDateInput = document.getElementById('endDate');
+
+            // Show/hide custom date filter based on selection
+            function toggleCustomDateFilter() {
+                if (timeFilter.value === 'custom') {
+                    customDateFilter.style.display = 'block';
+                } else {
+                    customDateFilter.style.display = 'none';
+                }
+            }
+
+            // Initialize on page load
+            toggleCustomDateFilter();
+
+            // Handle time filter change
+            timeFilter.addEventListener('change', function() {
+                const range = this.value;
+                if (range === 'custom') {
+                    toggleCustomDateFilter();
+                } else {
+                    window.location.href = '@Url.Action("Index", "Finance")?range=' + range;
+                }
+            });
+
+            // Clear filter button
+            if (clearFilterBtn) {
+                clearFilterBtn.addEventListener('click', () => {
+                    window.location.href = '@Url.Action("Index", "Finance")?range=today';
+                });
+            }
+
+            // Validate date range
+            if (endDateInput) {
+                endDateInput.addEventListener('change', () => {
+                    if (startDateInput.value && endDateInput.value) {
+                        if (new Date(endDateInput.value) < new Date(startDateInput.value)) {
+                            alert('End date must be after start date');
+                            endDateInput.value = '';
+                        }
+                    }
+                });
+            }
+
+            // PDF Export functionality
+            const exportPdfBtn = document.getElementById('exportPdf');
+            const range = '@ViewBag.SelectedRange';
+            const baseUrl = '@Url.Action("ExportToPdf", "Finance")';
+
+            // PDF Export
+            exportPdfBtn.addEventListener('click', async function (e) {
+                e.preventDefault();
+                const startDate = range === 'custom' ? document.getElementById('startDate').value : '';
+                const endDate = range === 'custom' ? document.getElementById('endDate').value : '';
+                const url = `${baseUrl}?range=${range}${startDate ? '&startDate=' + startDate : ''}${endDate ? '&endDate=' + endDate : ''}`;
+                await handleExport(exportPdfBtn, 'pdf', url);
+            });
+
+            async function handleExport(button, fileExtension, actionUrl) {
+                const originalContent = button.innerHTML;
+
+                button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Exporting...';
+                button.style.pointerEvents = 'none';
+                button.disabled = true;
+
+                try {
+                    const response = await fetch(actionUrl, { method: 'GET' });
+                    if (!response.ok) throw new Error('Export failed');
+
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Financial_Report_${range}.${fileExtension}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => window.URL.revokeObjectURL(url), 100);
+
+                } catch (err) {
+                    console.error('Export error:', err);
+                    showErrorNotification(`Error exporting ${fileExtension.toUpperCase()}: ${err.message}`);
+                } finally {
+                    button.innerHTML = originalContent;
+                    button.style.pointerEvents = 'auto';
+                    button.disabled = false;
+                }
+            }
+
+            function showErrorNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'alert alert-danger alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
+                notification.style.zIndex = '9999';
+                notification.innerHTML = `
+                    <i class="fas fa-exclamation-circle me-2"></i>${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.remove();
+                }, 2000);
+            }
+        });
+    </script>
+
+    <script src="~/js/finance.js" asp-append-version="true"></script>
+    <script src="~/js/alert.js" asp-append-version="true"></script>
+}

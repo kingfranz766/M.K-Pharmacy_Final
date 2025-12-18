@@ -1,0 +1,24 @@
+﻿.alert-auto {
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+    .alert-auto.hide {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+.chart-container {
+    height: 350px; 
+    max-height: 350px; 
+
+}
+
+@media (max-width: 768px) {
+    div.d-flex.align-items-center.justify-content-between.mb-3{
+        margin-top: 40px;
+    }
+
+    html {
+        overflow-x: hidden;
+    }
+}

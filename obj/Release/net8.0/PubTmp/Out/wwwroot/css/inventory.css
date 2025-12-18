@@ -1,0 +1,84 @@
+﻿.alert-auto {
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+    .alert-auto.hide {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+.btn-archived {
+    border-color: #ffc107;
+    color: #ffc107;
+    background-color: transparent;
+    transition: all 0.2s ease;
+}
+
+    .btn-archived:hover,
+    .btn-archived:focus,
+    .btn-archived:active {
+        background-color: #ffc107;
+        color: #000000;
+        border-color: #ffc107;
+        box-shadow: none;
+    }
+
+tr.archived-row {
+    background-color: inherit;
+}
+
+td.archived {
+    text-decoration: none;
+    color: inherit;
+}
+
+.primary-btn {
+    background-color: #399c9e; /* Teal color */
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+    .primary-btn:hover {
+       color: black;
+    }
+
+#quantityHeader:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+#quantityHeader i {
+    transition: transform 0.2s ease;
+}
+
+#quantityHeader:hover i {
+    transform: scale(1.2);
+}
+
+@media (max-width: 768px) {
+    div.d-flex.align-items-center.justify-content-between.mb-3 {
+        margin-top: 40px;
+    }
+}
+
+/* Minimalistic KPI Theme */
+.kpi-card {
+    border: none;
+    background-color: white;
+}
+
+.icon-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    color: #399c9e;
+}
+
+.bg-soft-teal {
+    background-color: rgba(57, 156, 158, 0.1); /* #399c9e with 10% opacity */
+}
+
+.text-teal {
+    color: #399c9e !important;
+}
+

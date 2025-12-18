@@ -1,0 +1,74 @@
+﻿.alert-auto {
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+    .alert-auto.hide {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+.row.g-3 > .col-lg-5 {
+    display: flex;
+    flex-direction: column;
+}
+
+    .row.g-3 > .col-lg-5 .card {
+        flex: 1 1 auto; 
+        display: flex;
+        flex-direction: column;
+    }
+.cashier-list{
+    margin-left: -15px
+}
+#cashierList {
+    overflow-y: auto;
+    flex: 1 1 auto; 
+}
+
+    #cashierList.has-items {
+        flex: 1 1 auto;
+    }
+
+
+    #cashierList.empty {
+        flex: 0 0 auto; 
+    }
+
+.row.g-3 > .col-lg-7 .card {
+    flex: 0 0 auto; 
+}
+
+.table-responsive {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.cashier-item.active {
+    background-color: #e6f4ea;
+    color: inherit;
+}
+
+.cashier-item {
+    transition: background-color 0.3s ease;
+}
+
+.primary-btn {
+    background-color: #399c9e; /* Teal color */
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+    .primary-btn:hover {
+        color: black;
+    }
+
+@media (max-width: 768px) {
+    div.d-flex.justify-content-between.mb-3.align-items-end {
+        margin-top: 40px;
+    }
+}
+
+
+
+

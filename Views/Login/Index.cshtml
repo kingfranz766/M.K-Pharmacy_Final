@@ -1,0 +1,121 @@
+﻿@model MK.Pharmacy.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Login - MK.Pharmacy";
+    Layout = null;
+    var vsClass = "alert alert-danger " + ((ViewData.ModelState.ErrorCount > 0) ? "d-block" : "d-none");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="~/img/corelink-logo.ico" sizes="32x32">
+</head>
+
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-art" style="background-image: url('@Url.Content("~/img/shopping-cart.jpg")');">
+            <div class="brand-note">
+                <img src="~/img/corelink-logo.png" alt="MK.Pharmacy" class="brand-mark" />
+                <div>
+                    <h1 class="h4">MK.Pharmacy</h1>
+                    <p>Mura na, Kalidad Pa!</p>
+                </div>
+            </div>
+        </div>
+        <div class="auth-panel">
+            <div class="panel-card">
+                <h1 class="panel-title">Welcome</h1>
+                <div class="panel-subtitle">Log in to your account to continue</div>
+
+                @Html.ValidationSummary(false, null, new { @class = vsClass })
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-auto fade show alert-dismissible" role="alert">
+                        <i class="fas fa-check-circle me-2"></i> @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @if (TempData["Message"] != null)
+                {
+                    <div class="alert alert-success alert-auto fade show alert-dismissible" role="alert">
+                        <i class="fas fa-check-circle me-2"></i> @TempData["Message"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-auto fade show alert-dismissible" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i> @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                <form asp-action="Index" method="post">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="ReturnUrl" type="hidden" />
+
+                    <div class="input-group">
+                        <i class="fa-solid fa-user input-icon"></i>
+                        <input asp-for="Email" class="form-control icon-input" placeholder="awesome@user.com" autocomplete="email" />
+                    </div>
+
+                    <div class="input-group">
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <input asp-for="Password" class="form-control icon-input" placeholder="Password" autocomplete="current-password" id="passwordInput" />
+                    </div>
+
+                    <div class="forgot-password">
+                        <a asp-controller="Login" asp-action="ForgotPassword" class="forgot-link">Forgot your password?</a>
+                    </div>
+
+
+                    <div class="mb-3 d-flex justify-content-center">
+                        <div id="captcha-wrapper" class="captcha-wrapper w-100">
+                            <div id="captcha-placeholder" class="text-center">
+                                <div class="spinner-border text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="text-muted mt-2 mb-0">Loading captcha...</p>
+                            </div>
+
+                            <div id="captcha-container" class="d-none"></div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-login mt-3">Log In</button>
+                </form>
+
+                @if (TempData["ResendEmail"] != null)
+                {
+                    <div class="mt-3">
+                        <form asp-action="ResendConfirmation" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="email" value="@TempData["ResendEmail"]" />
+                            <button type="submit" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-envelope me-2"></i> Resend Confirmation Email
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/alert.js" asp-append-version="true"></script>
+    <script src="~/js/login.js" asp-append-version="true"></script>
+    <script src="https://www.google.com/recaptcha/api.js?onload=onCaptchaLoad&render=explicit" async defer></script>
+
+</body>
+</html>

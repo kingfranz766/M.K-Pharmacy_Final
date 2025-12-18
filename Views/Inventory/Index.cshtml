@@ -1,0 +1,1035 @@
+﻿@model InventoryViewModel
+@using Newtonsoft.Json
+@using Newtonsoft.Json.Serialization
+
+@{
+	ViewData["Title"] = "Inventory";
+
+
+
+	var storeId = Context.Session.GetInt32("StoreId");
+}
+
+<link rel="stylesheet" href="~/css/inventory.css" asp-append-version="true" />
+
+@if (TempData["SuccessMessage"] != null)
+{
+			<div class="alert alert-success alert-dismissible fade show alert-auto" role="alert">
+		@TempData["SuccessMessage"]
+				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+			</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+			<div class="alert alert-danger alert-dismissible fade show alert-auto" role="alert">
+		@TempData["ErrorMessage"]
+				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+			</div>
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3 col-lg-12 col-12">
+	<h2 class="m-0">Inventory</h2>
+	<a href="@Url.Action("ExportInventory", "Inventory")" class="btn btn-outline-secondary" target="_blank">
+		<i class="fas fa-file-pdf"></i> Export to PDF
+	</a>
+</div>
+
+<!-- Global Expiry Banner (90 Days) -->
+@if (Model.ApproachingExpiryCount > 0)
+{
+    <div class="alert alert-warning d-flex align-items-center justify-content-between" role="alert">
+        <div>
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Action Required:</strong> @Model.ApproachingExpiryCount batch(es) are expiring within 90 days.
+        </div>
+        <button class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#expiringBatchesModal">View Details</button>
+    </div>
+}
+
+<!-- KPI Dashboard -->
+<div class="row g-4 mb-4">
+    <!-- Total Value -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card kpi-card h-100 pill-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <div class="icon-badge bg-soft-green" style="width:60px;height:60px;font-size:24px;">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Total Value</div>
+                        <div class="kpi-value text-success text-end">₱ @Model.TotalInventoryValue.ToString("N2")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Expiring Soon -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card kpi-card h-100 pill-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <div class="icon-badge bg-soft-green text-danger" style="width:60px;height:60px;font-size:24px;">
+                        <i class="fas fa-hourglass-end"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Expiring (30d)</div>
+                        <div class="kpi-value @(Model.ExpiringSoonCount > 0 ? "text-danger" : "") text-end">
+                            @Model.ExpiringSoonCount
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card kpi-card h-100 pill-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <div class="icon-badge bg-soft-green text-warning" style="width:60px;height:60px;font-size:24px;">
+                        <i class="fas fa-battery-quarter"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Low Stock</div>
+                        <div class="kpi-value @(Model.LowStockCount > 0 ? "text-warning" : "") text-end">
+                            @Model.LowStockCount
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fast Moving -->
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card kpi-card h-100 pill-card">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <div class="icon-badge bg-soft-green text-success" style="width:60px;height:60px;font-size:24px;">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Fast Moving</div>
+                        <div class="kpi-value text-success text-end">
+                            @Model.FastMovingCount
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-inline-flex align-items-center gap-2">
+  <!-- Add Product button -->
+  <button class="btn primary-btn" data-bs-toggle="modal" data-bs-target="#addItemModal">
+    <i class="fas fa-circle-plus"></i> Add Product
+  </button>
+
+  <!-- Manage Stocks dropdown -->
+  <div class="dropdown">
+    <button class="btn primary-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="fas fa-warehouse"></i> Manage Stocks
+    </button>
+    <ul class="dropdown-menu">
+      <li>
+        <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#addStockModal">
+          <i class="fas fa-circle-plus text-success"></i> Stock In
+        </a>
+      </li>
+      <li>
+        <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#stockOutModal">
+          <i class="fas fa-minus-circle text-danger"></i> Stock Out
+        </a>
+      </li>
+    </ul>
+  </div>
+
+	<button class="btn btn-archived"><i class="fas fa-box-archive"></i> Show Archived</button>
+</div>
+
+
+
+<div class="card shadow-sm mb-3 mt-3 pill-card col-lg-12 col-12">
+	<div class="card-body">
+		<div class="row g-3 align-items-end">
+			<div class="col-sm-3">
+				<label class="form-label text-muted">Search</label>
+				<div class="input-group">
+					<span class="input-group-text bg-white border-end-0">
+						<i class="fas fa-search text-muted"></i>
+					</span>
+					<input id="invSearch" class="form-control border-start-0" placeholder="Search product name" />
+				</div>
+			</div>
+
+			<div class="col-sm-2">
+				<label class="form-label text-muted mb-0">Category</label>
+				<select id="invCategory" class="form-select">
+					<option value="">All</option>
+					@foreach (var cat in Model.Categories.Where(c =>
+														!string.Equals(c.Name, "Other", StringComparison.OrdinalIgnoreCase) &&
+														!string.Equals(c.Name, "Others", StringComparison.OrdinalIgnoreCase)))
+
+
+
+					{
+								<option value="@cat.Id">@cat.Name</option>
+					}
+				</select>
+			</div>
+
+			<div class="col-sm-2">
+				<label class="form-label text-muted mb-0">Brand</label>
+				<select id="invBrand" class="form-select">
+					<option value="">All</option>
+					@foreach (var brand in Model.Brands.Where(b =>
+														!string.Equals(b.Name, "Other", StringComparison.OrdinalIgnoreCase) &&
+														!string.Equals(b.Name, "Others", StringComparison.OrdinalIgnoreCase)))
+
+
+
+					{
+								<option value="@brand.Id">@brand.Name</option>
+					}
+				</select>
+			</div>
+            
+            <div class="col-sm-2">
+                <label class="form-label text-muted mb-0">Status</label>
+                <select id="invStatus" class="form-select">
+                    <option value="">All</option>
+                    <option value="fast">Fast Moving</option>
+                    <option value="slow">Slow Moving</option>
+                    <option value="expiring">Expiring Soon</option>
+                </select>
+            </div>
+
+			<div class="col-sm-3 text-end">
+				<button id="invReset" class="btn btn-outline-secondary me-2"><i class="fas fa-broom"></i> Reset</button>
+				<button hidden id="invFilter" class="btn btn-success">Filter</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="card shadow-sm col-lg-12 col-12">
+	<div class="table-responsive">
+		<div id="archivedBanner" class="alert alert-warning text-center mb-3" style="display: none;">
+			Viewing Archived Products
+		</div>
+		<table class="table align-middle table-hover m-0 table-striped">
+			<thead class="table-light">
+				<tr>
+					<th>Name</th>
+					<th>Category</th>
+					<th>Brand</th>
+					<th class="text-end">Cost Price</th>
+					<th class="text-end">Selling Price</th>
+					<th class="text-end sortable" id="quantityHeader" style="cursor: pointer;">
+						On Hand <i class="fas fa-sort ms-1"></i>
+					</th>
+					<th></th>
+					<th></th>
+				</tr>
+			</thead>
+			<tbody id="invBody">
+				@foreach (var product in Model.Products)
+				{
+							<tr data-category-id="@product.CategoryId" 
+                                data-brand-id="@product.BrandId"
+                                data-is-fast="@Model.FastMovingProductIds.Contains(product.Id).ToString().ToLower()"
+                                data-is-slow="@Model.SlowMovingProductIds.Contains(product.Id).ToString().ToLower()"
+                                data-is-expiring="@Model.ExpiringProductIds.Contains(product.Id).ToString().ToLower()">
+								<td class="@(product.IsArchived ? "archived" : "")">
+                                    @product.Name
+                                    @if(Model.FastMovingProductIds.Contains(product.Id))
+                                    {
+                                        <span class="badge bg-success ms-1" title="Fast Moving (Sales > 30/mo)"><i class="fas fa-bolt"></i> Fast</span>
+                                    }
+                                    @if(Model.SlowMovingProductIds.Contains(product.Id))
+                                    {
+                                        <span class="badge bg-secondary ms-1" title="Slow Moving (No sales in 30 days)"><i class="fas fa-snail"></i> Slow</span>
+                                    }
+                                    @if(Model.ExpiringProductIds.Contains(product.Id))
+                                    {
+                                        <span class="badge bg-warning ms-1" title="Has expiring batch"><i class="fas fa-clock"></i> Expiring</span>
+                                    }
+                                </td>
+								<td class="@(product.IsArchived ? "archived" : "")">@product.Category?.Name</td>
+								<td class="@(product.IsArchived ? "archived" : "")">@product.Brand?.Name</td>
+								<td class="@(product.IsArchived ? "archived text-end" : "text-end")">₱ @product.CostPrice.ToString("N2")</td>
+								<td class="@(product.IsArchived ? "archived text-end" : "text-end")">₱ @product.SellingPrice.ToString("N2")</td>
+								<td class="@(product.IsArchived
+											   		 ? "archived text-end"
+											 		 : (product.QuantityOnHand <= 10 ? "text-end text-danger" : "text-end"))">
+								<strong>@product.QuantityOnHand</strong>
+							</td>
+
+								<!-- Buttons column (no strikeout ever) -->
+								<td class="text-end">
+									<button class="btn btn-sm btn-outline-primary me-1 btn-edit-product"
+											data-id="@product.Id"
+											data-sku="@product.Sku"
+											data-name="@product.Name"
+											data-cost="@product.CostPrice"
+											data-selling="@product.SellingPrice"
+											data-qty="@product.QuantityOnHand"
+											data-category="@product.CategoryId"
+											data-brand="@product.BrandId"
+											data-onhand="@product.QuantityOnHand"
+											data-store="@product.StoreId"
+											data-classification="@product.Classification"
+											data-bs-toggle="modal"
+											data-bs-target="#editItemModal">
+										<i class="fas fa-edit"></i>
+									</button>
+
+									<button class="btn btn-sm btn-toggle-archive @(product.IsArchived ? "btn-outline-success" : "btn-outline-warning")"
+											data-id="@product.Id"
+											data-archived="@product.IsArchived.ToString().ToLower()"
+											data-bs-toggle="modal"
+											data-bs-target="#deleteItemModal">
+										<i class="fas @(product.IsArchived ? "fa-box-open" : "fa-box-archive")"></i>
+									</button>
+								</td>
+
+								<td class="text-center">
+									<button class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
+											data-bs-target="#viewBatchesModal-@product.Id">
+										<i class="fas fa-eye"></i>
+									</button>
+								</td>
+							</tr>
+				}
+			</tbody>
+
+		</table>
+	</div>
+	<div class="card-footer d-flex justify-content-between align-items-center">
+		<div class="text-muted small" id="invCount">
+			Showing @Model.Products.Count of @Model.Products.Count
+		</div>
+		<nav aria-label="Inventory pagination">
+			<ul class="pagination pagination-sm m-0">
+				<li class="page-item disabled"><span class="page-link">Prev</span></li>
+				<li class="page-item active"><span class="page-link">1</span></li>
+				<li class="page-item disabled"><span class="page-link">Next</span></li>
+			</ul>
+		</nav>
+	</div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
+		<div class="modal-content">
+			<form asp-action="AddCategory" method="post">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title">Add Category</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body">
+					<div class="row g-3">
+						<div class="col-sm-6">
+							<label class="form-label">Name <span class="text-danger">*</span></label>
+							<input asp-for="NewCategory.Name" class="form-control" />
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-success">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<!-- Add Brand Modal -->
+<div class="modal fade" id="addBrandModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
+		<div class="modal-content">
+			<form asp-action="AddBrand" method="post">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title">Add Brand</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body">
+					<div class="row g-3">
+						<div class="col-sm-6">
+							<label class="form-label">Name <span class="text-danger">*</span></label>
+							<input asp-for="NewBrand.Name" class="form-control" />
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-success">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addItemModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
+		<div class="modal-content">
+			<form asp-action="AddProduct" method="post">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title">Add Product</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+
+				<div class="modal-body">
+					<div class="row g-3">
+						<div class="col-sm-6">
+							<label class="form-label">Name <span class="text-danger">*</span></label>
+							<input asp-for="NewProduct.Name" class="form-control" required />
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">Classification</label>
+							<select asp-for="NewProduct.Classification" class="form-select" required>
+								<option value="OTC">OTC</option>
+								<option value="Prescription">Prescription</option>
+								<option value="General Merchandise">General Merchandise</option>
+							</select>
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">SKU <span class="text-danger">*</span></label>
+							<input asp-for="NewProduct.Sku" class="form-control" placeholder="Ex: SNK-PTS-001" required />
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">Cost Price <span class="text-danger">*</span></label>
+							<input asp-for="NewProduct.CostPrice" type="number" step="0.01" class="form-control" required />
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">Selling Price <span class="text-danger">*</span></label>
+							<input asp-for="NewProduct.SellingPrice" type="number" step="0.01" class="form-control" required />
+						</div>
+
+						<!-- Category dropdown -->
+						<div class="col-sm-4">
+							<label class="form-label">Category</label>
+							<select id="productCategorySelect" asp-for="NewProduct.CategoryId" class="form-select">
+								<option value="">Select Category</option>
+								@foreach (var cat in Model.Categories)
+
+
+
+								{
+											<option value="@cat.Id">@cat.Name</option>
+								}
+								<option value="other">Other</option>
+							</select>
+							<input type="text" id="newCategoryInput" name="NewCategory.Name" class="form-control mt-2" placeholder="Enter new category" style="display:none;" />
+						</div>
+
+						<!-- Brand dropdown -->
+						<div class="col-sm-4">
+							<label class="form-label">Brand</label>
+							<select id="productBrandSelect" asp-for="NewProduct.BrandId" class="form-select">
+								<option value="">Select Brand</option>
+								@foreach (var brand in Model.Brands)
+
+
+
+								{
+											<option value="@brand.Id">@brand.Name</option>
+								}
+								<option value="other">Other</option>
+							</select>
+							<input type="text" id="newBrandInput" name="NewBrand.Name" class="form-control mt-2" placeholder="Enter new brand" style="display:none;" />
+						</div>
+
+						<div class="col-sm-4">
+							<label class="form-label">On Hand <span class="text-danger">*</span></label>
+							<input asp-for="NewProduct.QuantityOnHand" type="number" class="form-control" required />
+						</div>
+
+						<div class="col-sm-3">
+							<label class="form-label">Expiration Date <span class="text-danger">*</span></label>
+							<input asp-for="NewStock.ExpirationDate" type="date" class="form-control" required />
+						</div>
+					</div>
+				</div>
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-success">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<!-- Edit Product Modal -->
+<div class="modal fade" id="editItemModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
+		<div class="modal-content">
+			<form asp-action="EditProduct" method="post">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title">Edit Product</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<input type="hidden" name="Id" />
+				<input type="hidden" name="StoreId" />
+
+				<div class="modal-body">
+					<div class="row g-3">
+						<div class="col-sm-6">
+							<label class="form-label">Name <span class="text-danger">*</span></label>
+							<input type="text" name="Name" class="form-control" />
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">Classification</label>
+							<select name="Classification" class="form-select" required>
+								<option value="OTC">OTC</option>
+								<option value="Prescription">Prescription</option>
+								<option value="General Merchandise">General Merchandise</option>
+							</select>
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">SKU</label>
+							<input type="text" name="Sku" class="form-control" readonly />
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">Cost Price <span class="text-danger">*</span></label>
+							<input type="number" name="CostPrice" step="0.01" class="form-control" />
+						</div>
+						<div class="col-sm-3">
+							<label class="form-label">Selling Price <span class="text-danger">*</span></label>
+							<input type="number" name="SellingPrice" step="0.01" class="form-control" />
+						</div>
+						<div class="col-sm-4">
+							<label class="form-label">Category</label>
+							<select name="CategoryId" class="form-select">
+								@foreach (var cat in Model.Categories)
+
+
+
+								{
+											<option value="@cat.Id">@cat.Name</option>
+								}
+							</select>
+						</div>
+						<div class="col-sm-4">
+							<label class="form-label">Brand</label>
+							<select name="BrandId" class="form-select">
+								@foreach (var brand in Model.Brands)
+
+
+
+								{
+											<option value="@brand.Id">@brand.Name</option>
+								}
+							</select>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-success">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<!-- Archive confirm -->
+<div class="modal fade" id="deleteItemModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<form asp-action="ToggleArchive" asp-controller="Inventory" method="post">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title" id="archiveModalTitle">Archive Item</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body">
+					<p id="archiveModalText">Are you sure?</p>
+				</div>
+
+				<input type="hidden" id="archiveProductId" name="id" />
+				<input type="hidden" id="archiveAction" name="actionType" />
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button id="confirmDeleteBtn" type="submit" class="btn">Archive</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+
+<!--Batches-->
+@foreach (var product in Model.Products)
+
+
+
+{
+			<div class="modal fade" id="viewBatchesModal-@product.Id" tabindex="-1" aria-hidden="true">
+				<div class="modal-dialog modal-xl">
+					<div class="modal-content">
+						<div class="modal-header">
+							<h5 class="modal-title">Batches - @product.Name</h5>
+							<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+						</div>
+						<div class="modal-body">
+							<!-- Add Stock Out History button -->
+							<div class="mb-3 d-flex justify-content-between align-items-center">
+								<button class="btn btn-sm btn-warning btn-view-stockout-history"
+										data-product-id="@product.Id"
+										data-product-name="@product.Name">
+									<i class="fas fa-history"></i> View Stock Out History
+								</button>
+							</div>
+
+					@if (product.Batches != null && product.Batches.Any())
+
+
+
+					{
+
+
+
+						var today = DateOnly.FromDateTime(DateTime.Today);
+
+
+
+						var batches = product.Batches.OrderByDescending(b => b.CreatedAt).ToList();
+
+
+
+						var batchesPerPage = 10;
+
+
+
+						var totalBatches = batches.Count;
+
+
+
+						var totalPages = (int)Math.Ceiling((double)totalBatches / batchesPerPage);
+
+
+
+
+
+
+
+						// Create simplified DTOs manually
+
+
+
+						var batchDtos = batches.Select(b => new
+
+
+
+						{
+
+
+
+							batchNumber = b.BatchNumber,
+
+							poNumber = b.PONumber ?? "-",
+
+							drNumber = b.DRNumber ?? "-",
+
+							sku = product.Sku,
+
+							expirationDate = b.ExpirationDate.ToString("yyyy-MM-dd"),
+
+							quantity = b.Quantity,
+
+							createdAt = b.CreatedAt
+
+
+
+						}).ToList();
+
+										<div id="batchesTable-@product.Id">
+											<table class="table table-sm table-striped align-middle">
+												<thead class="table-light">
+													<tr>
+														<th>Created At</th>
+														<th>Batch Number</th>
+														<th>PO Number</th>
+														<th>DR Number</th>
+														<th>SKU</th>
+														<th>Expiration Date</th>
+														<th class="text-end">Quantity</th>
+													</tr>
+												</thead>
+												<tbody id="batchesBody-@product.Id">
+													<!-- Batches will be loaded via JavaScript -->
+												</tbody>
+											</table>
+
+											<!-- Pagination Footer -->
+											<div class="card-footer d-flex justify-content-between align-items-center">
+												<div class="text-muted small" id="batchesCount-@product.Id">
+													Showing 0 of @totalBatches
+												</div>
+												<nav aria-label="Batches pagination">
+													<ul class="pagination pagination-sm m-0" id="batchesPagination-@product.Id">
+														<!-- Pagination will be generated via JavaScript -->
+													</ul>
+												</nav>
+											</div>
+										</div>
+
+										<!-- Hidden data for JavaScript -->
+										<div id="batchesData-@product.Id"
+											 data-batches="@JsonConvert.SerializeObject(batchDtos,
+													  	  new JsonSerializerSettings
+													  	  {
+														  	  ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+														  	  Formatting = Formatting.None
+													  	  })"
+									 style="display: none;"></div>
+					}
+
+
+
+					else
+
+
+
+					{
+										<p class="text-muted">No batches available.</p>
+					}
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+						</div>
+					</div>
+				</div>
+			</div>
+}
+
+<!-- Add Stock Modal -->
+<div class="modal fade" id="addStockModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
+		<div class="modal-content">
+			<form asp-action="AddStock" method="post">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title">Stock In</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+
+				<div class="modal-body">
+					<div class="row g-3">
+                        <div class="col-sm-12">
+                            <label class="form-label">Source (Optional PO)</label>
+                            <select asp-for="NewStock.PurchaseOrderId" class="form-select" id="stockInPOSelect">
+                                <option value="">-- Direct Stock In (No PO) --</option>
+                                @foreach (var po in Model.ActivePurchaseOrders)
+                                {
+                                    var itemsJson = Newtonsoft.Json.JsonConvert.SerializeObject(po.Items.Select(i => new { 
+                                        productId = i.ProductId, 
+                                        productName = i.Product.Name,
+                                        remaining = i.QuantityOrdered - i.QuantityReceived
+                                    }));
+                                    <option value="@po.Id" data-po-number="@po.PONumber" data-items="@itemsJson">PO: @po.PONumber (@po.Supplier)</option>
+                                }
+                            </select>
+                        </div>
+
+						<div id="singleStockInFields" class="row g-3 col-sm-12">
+                            <div class="col-sm-6">
+							    <label class="form-label">Select Product</label>
+							    <select asp-for="NewStock.ProductId" class="form-select" id="stockInProductSelect">
+								    <option value="">-- Select Product --</option>
+								    @foreach (var product in Model.Products
+																				    .Where(p =>
+																				    p.StoreId == storeId &&
+																				    !p.IsArchived)
+																				    .OrderBy(p => p.Name))
+								    {
+											    <option value="@product.Id">@product.Name (@product.Sku)</option>
+								    }
+							    </select>
+							    <span asp-validation-for="NewStock.ProductId" class="text-danger"></span>
+						    </div>
+
+						    <div class="col-sm-3">
+							    <label class="form-label">Quantity Received</label>
+							    <input asp-for="NewStock.Quantity" class="form-control" min="1" id="stockInQuantity" />
+							    <span asp-validation-for="NewStock.Quantity" class="text-danger"></span>
+						    </div>
+
+						    <div class="col-sm-3">
+							    <label class="form-label">Expiration Date</label>
+							    <input asp-for="NewStock.ExpirationDate" type="date" class="form-control" id="stockInExpirationDate" />
+							    <span asp-validation-for="NewStock.ExpirationDate" class="text-danger"></span>
+						    </div>
+                        </div>
+
+                        <!-- Batch Stock In Fields (Hidden by default) -->
+                        <div id="batchStockInFields" class="col-sm-12" style="display:none;">
+                            <div class="alert alert-info py-2 mb-2 small">
+                                <i class="fas fa-info-circle"></i> Select items to receive. Uncheck items to skip.
+                            </div>
+                            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th style="width: 30px;"><input type="checkbox" class="form-check-input" id="batchSelectAll" checked /></th>
+                                            <th>Product</th>
+                                            <th style="width: 80px;">Rem.</th>
+                                            <th style="width: 100px;">Qty</th>
+                                            <th style="width: 140px;">Expiry</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="batchStockInBody">
+                                        <!-- JS will populate -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+						<div class="col-sm-6">
+							<label class="form-label">PO Number</label>
+							<input asp-for="NewStock.PONumber" class="form-control" placeholder="Optional" id="stockInPONumberInput" />
+							<span asp-validation-for="NewStock.PONumber" class="text-danger"></span>
+						</div>
+						<div class="col-sm-6">
+							<label class="form-label">DR Number</label>
+							<input asp-for="NewStock.DRNumber" class="form-control" placeholder="Optional" id="stockInDRNumberInput" />
+							<span asp-validation-for="NewStock.DRNumber" class="text-danger"></span>
+						</div>
+					</div>
+				</div>
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-success">Add Stock</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<!-- Stock Out Modal -->
+<div class="modal fade" id="stockOutModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-lg modal-dialog-scrollable">
+		<div class="modal-content">
+			<form asp-action="StockOut" method="post" id="stockOutForm">
+				@Html.AntiForgeryToken()
+				<div class="modal-header">
+					<h5 class="modal-title">Stock Out</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+
+				<div class="modal-body">
+					<div class="row g-3">
+						<div class="col-sm-12">
+							<label class="form-label">Select Product *</label>
+							<select asp-for="StockOut.ProductId" class="form-select" id="stockOutProductSelect" required>
+								<option value="">-- Select Product --</option>
+								@foreach (var product in Model.Products
+																				.Where(p => p.StoreId == storeId &&
+																				!p.IsArchived &&
+																				p.QuantityOnHand > 0)
+																				.OrderBy(p => p.Name))
+
+
+
+								{
+											<option value="@product.Id"
+													data-current-qty="@product.QuantityOnHand"
+													data-selling-price="@product.SellingPrice"
+													data-product-name="@product.Name">
+										@product.Name (@product.Sku) - Available: @product.QuantityOnHand
+											</option>
+								}
+							</select>
+							<span asp-validation-for="StockOut.ProductId" class="text-danger"></span>
+						</div>
+
+						<div class="col-sm-6">
+							<label class="form-label">Quantity to Remove *</label>
+							<input asp-for="StockOut.Quantity" type="number"
+								   class="form-control"
+								   id="stockOutQuantity"
+								   min="1"
+								   required>
+							<span asp-validation-for="StockOut.Quantity" class="text-danger"></span>
+							<div class="invalid-feedback" id="quantityError" style="display: none;"></div>
+							<small class="text-muted">Current stock is displayed in the dropdown above</small>
+						</div>
+
+						<div class="col-sm-6">
+							<label class="form-label">Reason *</label>
+							<select asp-for="StockOut.Reason" class="form-select" required>
+								<option value="">-- Select Reason --</option>
+								<option value="Personal Use">Personal Use</option>
+								<option value="Expired">Expired/Damaged</option>
+								<option value="Donation">Donation</option>
+								<option value="Samples">Samples/Testers</option>
+								<option value="Theft">Theft/Loss</option>
+								<option value="Adjustment">Inventory Adjustment</option>
+								<option value="Other">Other</option>
+							</select>
+							<span asp-validation-for="StockOut.Reason" class="text-danger"></span>
+						</div>
+
+						<div class="col-sm-12">
+							<label class="form-label">Notes (Optional)</label>
+							<textarea asp-for="StockOut.Notes" class="form-control"
+									  id="StockOut_Notes"
+									  rows="3"
+									  placeholder="Additional details about this stock out... (Leave empty for '-')"></textarea>
+							<span asp-validation-for="StockOut.Notes" class="text-danger"></span>
+						</div>
+					</div>
+				</div>
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-warning" id="confirmStockOutBtn">Remove Stock</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+<!-- Revenue Loss Warning Modal -->
+<div class="modal fade" id="revenueLossModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-danger">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Review Stock Out</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <h4 class="text-danger mb-3">Potential Revenue Loss</h4>
+                <div class="display-6 fw-bold mb-3 text-danger" id="revenueLossAmount">₱ 0.00</div>
+                <p class="mb-2" id="revenueLossMessage">You are about to remove items from stock.</p>
+                <p class="text-muted small">This action will be recorded in the stock out history.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmRevenueLossBtn">
+                    <i class="fas fa-check-circle me-1"></i> Confirm & Remove
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Product Stock Out History Modal (Will be loaded dynamically) -->
+<div class="modal fade" id="productStockOutHistoryModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-xl">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="productStockOutHistoryTitle">Stock Out History</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+			</div>
+			<div class="modal-body">
+				<div class="mb-3">
+					<h6 id="productStockOutHistoryProductInfo" class="text-muted">Loading...</h6>
+				</div>
+
+				<div class="table-responsive">
+					<table class="table table-sm table-striped align-middle">
+						<thead class="table-light">
+							<tr>
+								<th>Date</th>
+								<th class="text-end">Quantity</th>
+								<th>Reason</th>
+								<th>Notes</th>
+							</tr>
+						</thead>
+						<tbody id="productStockOutHistoryBody">
+							<tr>
+								<td colspan="5" class="text-center text-muted">
+									Loading history...
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<!-- Pagination Footer -->
+				<div class="card-footer d-flex justify-content-between align-items-center mt-3">
+					<div class="text-muted small" id="productStockOutHistoryCount">
+						Loading...
+					</div>
+					<nav aria-label="Stock out history pagination">
+						<ul class="pagination pagination-sm m-0" id="productStockOutHistoryPagination">
+							<!-- Pagination will be generated via JavaScript -->
+						</ul>
+					</nav>
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+
+
+<!-- Expiring Batches Drill-Down Modal -->
+<div class="modal fade" id="expiringBatchesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Batches Expiring Soon (< 90 Days)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Batch #</th>
+                                <th class="text-end">Quantity</th>
+                                <th>Expiry Date</th>
+                                <th>Days Left</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expiringBatchesBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                 <!-- Hidden Data for JS -->
+                 <div id="expiringBatchesData" 
+                      data-batches="@Newtonsoft.Json.JsonConvert.SerializeObject(Model.ExpiringBatches)"
+                      style="display:none;"></div>
+
+                <!-- Pagination Controls -->
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted small" id="expiringBatchesCount">Showing 0 of 0</div>
+                    <nav aria-label="Expiring batches pagination">
+                        <ul class="pagination pagination-sm m-0" id="expiringBatchesPagination">
+                            <!-- Suggestion: JS will render pagination here -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+			<script src="~/js/inventory.js" asp-append-version="true"></script>
+			<script src="~/js/alert.js" asp-append-version="true"></script>
+}

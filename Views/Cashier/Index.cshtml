@@ -1,0 +1,192 @@
+﻿@model MK.Pharmacy.ViewModels.CashierViewModel
+
+@{
+    ViewData["Title"] = "Cashiers";
+}
+
+<link rel="stylesheet" href="~/css/cashier.css" asp-append-version="true" />
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show alert-auto" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show alert-auto" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-between mb-3 align-items-end">
+    <div>
+        <h2 class="m-0 mb-3">Cashiers</h2>
+        <button class="btn primary-btn" data-bs-toggle="modal" data-bs-target="#addCashierModal">
+            <i class="fas fa-circle-plus"></i>
+            Add Cashier
+        </button>
+    </div>
+
+    <div class="d-flex" style="align-items: flex-end;">
+        <div class="input-group" style="width: 250px;">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="fas fa-search text-muted"></i>
+            </span>
+            <input type="text" id="cashierSearch" class="form-control border-start-0" placeholder="Search cashier" />
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid d-flex flex-column">
+    <div class="row g-3 flex-grow-1">
+        <!-- Cashier List -->
+        <div class="col-lg-5 col-xl-6 cashier-list">
+            <div class="card d-flex flex-column" style="height:100%;">
+                <div class="list-group list-group-flush @(Model.Users != null && Model.Users.Any() ? "has-items" : "empty")" id="cashierList">
+                    @if (Model.Users != null && Model.Users.Any())
+                    {
+                        @foreach (var cashier in Model.Users)
+                        {
+                            <a href="#"
+                               data-id="@cashier.Id"
+                               class="list-group-item list-group-item-action d-flex align-items-center justify-content-between cashier-item">
+                                <div>
+                                    <div class="fw-semibold">@cashier.Firstname @cashier.Lastname</div>
+                                    <div class="text-muted small">@cashier.Contact</div>
+                                </div>
+                                <span class="text-muted small">
+                                    @(cashier.LastLoginAt?.ToString("MMM dd") ?? "-")
+                                </span>
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-4">
+                            <strong>No Cashiers Found.</strong><br />
+                            Let’s add your first cashier to get started!
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Cashier Details -->
+        <div class="col-lg-7 col-xl-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between mb-4">
+                        <div>
+                            <h5 class="m-0" id="cashierName">No cashier selected</h5>
+                            <div class="text-muted small" id="cashierContact">N/A</div>
+                            <div class="text-muted small" id="cashierEmail">N/A</div>
+                        </div>
+                        <div class="text-end small">
+                            <div class="mb-2">
+                                Role: <strong id="cashierRole">-</strong>
+                            </div>
+                            <div>
+                                Last Login: <strong id="cashierLastLogin">-</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mb-2">Recent Sales</h6>
+                    <div class="table-responsive mb-4">
+                        <table class="table align-middle small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Product</th>
+                                    <th class="text-end">Quantity</th>
+                                    <th class="text-end">Price</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashierActivity">
+                                <tr>
+                                    <td colspan="5" class="text-center">No cashier selected</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Cashier Modal -->
+<div class="modal fade" id="addCashierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form asp-action="CreateCashier" method="post" id="addCashierForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Cashier</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input asp-for="Firstname" class="form-control" />
+                            <span asp-validation-for="Firstname" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                            <input asp-for="Lastname" class="form-control" />
+                            <span asp-validation-for="Lastname" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email <span class="text-danger">*</span></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Contact <span class="text-danger">*</span></label>
+                            <input asp-for="Contact"
+                                   class="form-control"
+                                   maxlength="11"
+                                   pattern="\d{11}"
+                                   placeholder="09XXXXXXXXX"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g,'').slice(0,11);" />
+                            <span asp-validation-for="Contact" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password <span class="text-danger">*</span></label>
+                            <input asp-for="Password" class="form-control" type="password" />
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                            <input asp-for="ConfirmPassword" class="form-control" type="password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+    
+@section Scripts{
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/alert.js" asp-append-version="true"></script>
+
+    <script>
+        window.cashierData = {
+            users: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Users)),
+            salesByUser: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.SalesByUser))
+        };
+    </script>
+
+    <script src="~/js/cashier.js" asp-append-version="true"></script>
+}

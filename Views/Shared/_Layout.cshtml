@@ -1,0 +1,47 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MK.Pharmacy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MK.Pharmacy.styles.css" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-Tkd6xz+N6n1Fz3n0aE6TfGsDz3jAC5vVsQt1zArhcXd1LSeX776BF3/f6/Dr7fP5AnbcW2kwiVdc+oapORdzsA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="~/css/sales.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/img/corelink-logo.ico" sizes="32x32">
+</head>
+@{
+    var isLoggedIn = Context.Session.GetString("IsLoggedIn") == "true";
+    var userName = Context.Session.GetString("UserName");
+}
+
+@if (true)
+{
+    <body class="with-sidebar d-flex">
+        <button class="btn btn-sm d-md-none" id="sidebarToggle"
+                style="position: fixed; top: 10px; left: 10px; z-index: 1040;">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        @await Html.PartialAsync("_Sidebar")
+        <div class="main-wrapper flex-grow-1 col-lg-9">
+            <main class="container-fluid px-4 pb-3">
+                @RenderBody()
+            </main>
+            @await Html.PartialAsync("_Footer")
+        </div>
+
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        
+        <script src="~/js/site.js" asp-append-version="true"></script>
+
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+}
+</html>

@@ -1,0 +1,491 @@
+﻿@model MK.Pharmacy.Models.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+
+<!-- Success/Error Messages -->
+@if (TempData["Success"] != null)
+
+{
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+}
+
+@if (TempData["Error"] != null)
+
+{
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h2 class="m-0 mb-1">Dashboard</h2>
+        <p class="text-muted mb-2"><i class="fas fa-filter"></i> @ViewBag.DateRangeDisplay</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <!-- Export Dropdown -->
+        <button class="btn btn-outline-secondary" id="exportPdf" type="button">
+            <i class="fas fa-file-pdf"></i>
+            Export to PDF
+        </button>
+
+        <div class="input-group" style="width: auto;">
+            <span class="input-group-text bg-white border rounded-pill-start">
+                <i class="fas fa-filter me-1 text-secondary"></i>
+            </span>
+            <select class="form-select border rounded-pill-end ps-3 pe-5" id="timeFilter">
+                <option value="today" selected="@(ViewBag.Range == "today")">Today</option>
+                <option value="this-week" selected="@(ViewBag.Range == "this-week")">This Week</option>
+                <option value="last-week" selected="@(ViewBag.Range == "last-week")">Last Week</option>
+                <option value="this-month" selected="@(ViewBag.Range == "this-month")">This Month</option>
+                <option value="last-month" selected="@(ViewBag.Range == "last-month")">Last Month</option>
+                <option value="this-quarter" selected="@(ViewBag.Range == "this-quarter")">This Quarter</option>
+                <option value="this-year" selected="@(ViewBag.Range == "this-year")">This Year</option>
+                <option value="all-time" selected="@(ViewBag.Range == "all-time")">All Time</option>
+                <option value="custom" selected="@(ViewBag.Range == "custom")">Custom Range</option>
+            </select>
+        </div>
+
+        <!-- User Profile Dropdown -->
+        <div class="dropdown">
+            <button class="btn btn-link p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <div class="user-avatar">
+                    <i class="fas fa-user-circle" style="font-size: 30px; color: #6c757d;"></i>
+                </div>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li class="dropdown-header">
+                    <div class="fw-semibold">@ViewData["UserName"]</div>
+                    <div class="small text-muted">@ViewData["UserEmail"]</div>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <a class="dropdown-item" asp-controller="Profile" asp-action="Index">
+                        <i class="fas fa-user me-2"></i>Profile
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-dark" id="logoutModalLabel">Confirm Logout</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-center">Are you sure you want to log out?</p>
+                <p class="text-muted text-center small">You will need to log in again to access admin panel.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+                <form asp-controller="Login" asp-action="Logout" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Date Range Filter -->
+<div id="customDateFilter" class="card mb-3" style="display: none;">
+    <div class="card-body">
+        <form id="dateFilterForm" method="get" asp-action="Index" asp-controller="Home">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="startDate" class="form-label">Start Date</label>
+                    <input type="date" class="form-control" id="startDate" name="startDate" value="@ViewBag.CustomStartDate" required>
+                </div>
+                <div class="col-md-4">
+                    <label for="endDate" class="form-label">End Date</label>
+                    <input type="date" class="form-control" id="endDate" name="endDate" value="@ViewBag.CustomEndDate" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="hidden" name="range" value="custom">
+                    <button type="submit" class="btn btn-primary me-2">Apply Filter</button>
+                    <button type="button" class="btn btn-outline-secondary" id="clearFilter"><i class="fas fa-broom"></i> Clear</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KPI cards -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card kpi-card pill-card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <span class="icon-badge bg-soft-green" style="width:60px;height:60px;font-size:24px;">$</span>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Sales</div>
+                        <div class="kpi-value text-success text-end">₱ @Model.TotalSales.ToString("N2")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card kpi-card pill-card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <span class="icon-badge bg-soft-green" style="width:60px;height:60px;font-size:24px;">₱</span>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Gross Profit</div>
+                        <div class="kpi-value text-end">₱ @Model.GrossProfit.ToString("N2")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="card kpi-card pill-card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-4">
+                    <span class="icon-badge bg-soft-green" style="width:60px;height:60px;font-size:24px;">!</span>
+                    <div class="flex-grow-1">
+                        <div class="kpi-label mb-2">Low Stock Items</div>
+                        <div class="kpi-value text-end">@Model.LowStockCount</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts row -->
+<div class="row g-3 mb-4">
+    <!-- Sales Line Chart (Full Width) -->
+    <div class="col-12">
+        <div class="card shadow-sm h-100 w-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span>Retail overview</span>
+                <div class="d-flex align-items-center gap-3 small text-muted">
+                    <div class="d-flex align-items-center">
+                        <span class="me-2 d-inline-block rounded" style="width:10px; height:10px; background:var(--cl-green);"></span>
+                        <span>Cash</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="me-2 d-inline-block rounded" style="width:10px; height:10px; background:#0d6efd;"></span>
+                        <span>Gcash</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="salesChart" height="120" style="width:100%;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<!-- Recent Transactions and Category Sales -->
+<div class="row g-3 mb-4">
+    <!-- Recent Transactions -->
+    <div class="col-12 col-xl-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-history me-2"></i>Recent Transactions</span>
+                <small class="text-muted">Filtered View</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table m-0 align-middle table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Transaction #</th>
+                            <th>Date & Time</th>
+                            <th>Cashier</th>
+                            <th>Method</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentTransactions != null && Model.RecentTransactions.Any())
+                        {
+                            foreach (var t in Model.RecentTransactions)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-primary">@t.TransactionNumber</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">@t.Date.ToString("MMM dd")</div>
+                                        <div class="small text-muted">@t.Date.ToString("hh:mm tt")</div>
+                                    </td>
+                                    <td>@t.CashierName</td>
+                                    <td>
+                                        @if(t.PaymentMethod == "Cash") {
+                                            <span class="badge bg-success bg-opacity-10 text-success">Cash</span>
+                                        } else {
+                                            <span class="badge bg-primary bg-opacity-10 text-primary">Gcash</span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-bold">₱ @t.Total.ToString("N2")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">No recent transactions</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Sales Chart -->
+    <div class="col-12 col-xl-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Sales by Category</div>
+            <div class="card-body position-relative">
+                 <canvas id="categoryChart" style="max-height: 250px;"></canvas>
+                 @if (!Model.SalesByCategory.Any())
+                 {
+                     <div class="position-absolute top-50 start-50 translate-middle text-muted">
+                         No Data
+                     </div>
+                 }
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Best-selling products and Top cashiers -->
+<div class="row g-3 mt-1">
+    <div class="col-12 col-xl-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Best‑selling products</div>
+            <div class="table-responsive">
+                <table class="table m-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-start">Product</th>
+                            <th class="text-end">Unit Sold</th>
+                            <th class="text-end"><strong>Total Sales</strong></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.BestProducts != null && Model.BestProducts.Any())
+
+                        {
+
+                            foreach (var p in Model.BestProducts)
+
+                            {
+                                        <tr>
+                                            <td class="text-start">@p.Name</td>
+                                            <td class="text-end">@p.Units</td>
+                                            <td class="text-end"><strong>₱ @p.Total.ToString("N2")</strong></td>
+                                        </tr>
+                            }
+
+                        }
+
+                        else
+
+                        {
+                                <tr>
+                                    <td colspan="3" class="text-center">No data available</td>
+                                </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">Top Cashiers</div>
+            <div class="table-responsive">
+                <table class="table m-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-start">Name</th>
+                            <th class="text-end"><strong>Total Sales</strong></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.TopCashiers != null && Model.TopCashiers.Any())
+
+                        {
+
+                            foreach (var c in Model.TopCashiers)
+
+                            {
+                                        <tr>
+                                            <td class="text-start">@c.Name</td>
+                                            <td class="text-end"><strong>₱ @c.Total.ToString("N2")</strong></td>
+                                        </tr>
+                            }
+
+                        }
+
+                        else
+
+                        {
+                                <tr>
+                                    <td colspan="2" class="text-center">No data available</td>
+                                </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+        <script>
+            const currentSalesData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SalesByDate));
+            const currentPaymentData = [
+        @(Model.PaymentMethods.FirstOrDefault(m => m.Method == "Cash")?.Total ?? 0),
+        @(Model.PaymentMethods.FirstOrDefault(m => m.Method == "Digital")?.Total ?? 0)
+            ];
+            const currentCategoryData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SalesByCategory));
+            window.currentRange = '@ViewBag.Range';
+        </script>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const timeFilter = document.getElementById('timeFilter');
+                const customDateFilter = document.getElementById('customDateFilter');
+                const clearFilterBtn = document.getElementById('clearFilter');
+                const startDateInput = document.getElementById('startDate');
+                const endDateInput = document.getElementById('endDate');
+
+                // Show/hide custom date filter based on selection
+                function toggleCustomDateFilter() {
+                    if (timeFilter.value === 'custom') {
+                        customDateFilter.style.display = 'block';
+                    } else {
+                        customDateFilter.style.display = 'none';
+                    }
+                }
+
+                // Initialize on page load
+                toggleCustomDateFilter();
+
+                // Handle time filter change
+                timeFilter.addEventListener('change', function() {
+                    const range = this.value;
+                    if (range === 'custom') {
+                        toggleCustomDateFilter();
+                    } else {
+                        window.location.href = '@Url.Action("Index", "Home")?range=' + range;
+                    }
+                });
+
+                // Clear filter button
+                if (clearFilterBtn) {
+                    clearFilterBtn.addEventListener('click', () => {
+                        window.location.href = '@Url.Action("Index", "Home")?range=this-week';
+                    });
+                }
+
+                // Validate date range
+                if (endDateInput) {
+                    endDateInput.addEventListener('change', () => {
+                        if (startDateInput.value && endDateInput.value) {
+                            if (new Date(endDateInput.value) < new Date(startDateInput.value)) {
+                                alert('End date must be after start date');
+                                endDateInput.value = '';
+                            }
+                        }
+                    });
+                }
+
+                // Export functionality
+                const exportPdfBtn = document.getElementById('exportPdf');
+                const range = '@ViewBag.Range';
+                const baseUrl = '@Url.Action("ExportDashboard", "Home")';
+
+                // PDF Export
+                exportPdfBtn.addEventListener('click', async function (e) {
+                    e.preventDefault();
+                    const startDate = range === 'custom' ? document.getElementById('startDate').value : '';
+                    const endDate = range === 'custom' ? document.getElementById('endDate').value : '';
+                    const url = `${baseUrl}?range=${range}&format=pdf${startDate ? '&startDate=' + startDate : ''}${endDate ? '&endDate=' + endDate : ''}`;
+                    await handleExport(exportPdfBtn, 'pdf', url);
+                });
+
+                async function handleExport(button, fileExtension, actionUrl) {
+                    const originalContent = button.innerHTML;
+
+                    button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Exporting...';
+                    button.style.pointerEvents = 'none';
+                    button.disabled = true;
+
+                    try {
+                        const response = await fetch(actionUrl, { method: 'GET' });
+                        if (!response.ok) throw new Error('Export failed');
+
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `Dashboard_Report_${range}.${fileExtension}`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(() => window.URL.revokeObjectURL(url), 100);
+
+                    } catch (err) {
+                        console.error('Export error:', err);
+                        showErrorNotification(`Error exporting ${fileExtension.toUpperCase()}: ${err.message}`);
+                    } finally {
+                        button.innerHTML = originalContent;
+                        button.style.pointerEvents = 'auto';
+                        button.disabled = false;
+                    }
+                }
+            });
+
+            function showErrorNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'alert alert-danger alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
+                notification.style.zIndex = '9999';
+                notification.innerHTML = `
+                    <i class="fas fa-exclamation-circle me-2"></i>${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.remove();
+                }, 2000);
+            }
+        </script>
+
+        <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}
